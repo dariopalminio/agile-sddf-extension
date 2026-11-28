@@ -186,7 +186,7 @@ Two conventions drive the recommended layout:
 
 ```
 project/
-├── test/
+├── tests/
 │   ├── app.e2e-spec.ts               # existing Jest e2e (untouched)
 │   ├── jest-e2e.json
 │   └── bdd/                          # self-contained Cucumber suite
@@ -230,7 +230,7 @@ require('ts-node').register({
 
 module.exports = {
   default: {
-    // Cucumber defaults to a root `features/` dir; point it at test/bdd.
+    // Cucumber defaults to a root `features/` dir; point it at tests/bdd.
     paths: ['test/bdd/features/**/*.feature'],
     // Flat layout → load support (world/hooks) AND step definitions; both globs
     // are needed because steps_definition/ is a sibling of support/, not nested.
@@ -316,7 +316,7 @@ setWorldConstructor(CustomWorld);
 import { BeforeAll, AfterAll, Before } from '@cucumber/cucumber';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-// from test/bdd/support/ up to the project root, then into src/
+// from tests/bdd/support/ up to the project root, then into src/
 import { AppModule } from '../../../src/app.module';
 import { CustomWorld } from './world';
 

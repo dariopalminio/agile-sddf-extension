@@ -71,9 +71,9 @@ database interactions — without needing a browser or UI.
 ## NestJS Testing Convention
 
 - **Unit Testing (*.spec.ts):** The convention for unit tests (UT) is to co-locate them (place them in the same directory) alongside the files being tested.
-- **E2E Testing (*.e2e-spec.ts):** The convention for locating e2e tests is test/ (that's where jest-e2e.json and *.e2e-spec.ts live).
+- **E2E Testing (*.e2e-spec.ts):** The convention for locating e2e tests is tests/ (that's where jest-e2e.json and *.e2e-spec.ts live).
 - **Cucumber (features/):** By default, Cucumber is located in features/ (Nested Folders Strategy)
-- **Cucumber (test/bdd/):** In custom settings, the convention for self-contained Cucumber suite is located in test/bdd/ (flat structure strategy)
+- **Cucumber (test/bdd/):** In custom settings, the convention for self-contained Cucumber suite is located in tests/bdd/ (flat structure strategy)
 
 ## Key Best Practices
 

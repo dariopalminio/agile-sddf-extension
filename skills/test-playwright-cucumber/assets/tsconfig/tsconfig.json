@@ -10,12 +10,12 @@
     "rootDir": ".",
     "baseUrl": ".",
     "paths": {
-      "@pages/*":   ["test/e2e/pages/*"],
-      "@utils/*":   ["test/e2e/utils/*"],
-      "@support/*": ["test/e2e/support/*"]
+      "@pages/*":   ["tests/e2e/pages/*"],
+      "@utils/*":   ["tests/e2e/utils/*"],
+      "@support/*": ["tests/e2e/support/*"]
     },
     "skipLibCheck": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "test/e2e/reports"]
+  "exclude": ["node_modules", "dist", "tests/e2e/reports"]
 }

@@ -89,7 +89,7 @@ Best for: monorepos, large teams, multiple product areas.
 
 ```
 test/
-  test/e2e/                          # Full end-to-end user flows
+  tests/e2e/                          # Full end-to-end user flows
     checkout-flow.spec.ts
     onboarding-flow.spec.ts
   features/                     # Feature-specific tests
@@ -175,7 +175,7 @@ export default defineConfig({
     // Full E2E tests — all browsers
     {
       name: 'e2e-chromium',
-      testDir: './test/e2e',
+      testDir: './tests/e2e',
       use: { ...devices['Desktop Chrome'] },
     },
     // Feature tests — fast, Chrome only

@@ -1,6 +1,6 @@
 # Evidence: src/orders/orders.routes.js — GET /orders/:id
 # Evidence: src/orders/order-service.js — getOrderStatus(), findOwnedOrder()
-# Tests: test/order-service.test.js — "does not let a customer cancel the order of another customer" covers the ownership rule through a cancellation (unit, in-memory repository)
+# Tests: tests/order-service.test.js — "does not let a customer cancel the order of another customer" covers the ownership rule through a cancellation (unit, in-memory repository)
 # Status: Implemented, unverified — the ownership rule is covered by 1 test, analyzed, not run; no test covers reading a status or the support role
 # See also: ordering/manage-orders/confirm-order.feature, ordering/manage-orders/cancel-order.feature (apply the ownership rule documented here)
 @implemented-unverified @api @access-control

@@ -1,5 +1,28 @@
 # Hooks, Shared State & Custom Commands
 
+## Manual scenarios
+
+Tag checks that will remain manual with `@manual` on the scenario or outline, alongside the
+run-level tag. Keep them beside automated scenarios in the same `.feature` file as documentation
+and a tester checklist. Avoid feature-level `@manual` on mixed files, because tags are inherited.
+Manual-only steps need no bindings when automated runs exclude them with `not @manual`.
+
+Optionally add this hook to the suite's loaded support code:
+
+```typescript
+import { Before } from '@badeball/cypress-cucumber-preprocessor'
+
+Before({ tags: '@manual', order: 0 }, function () {
+  return 'pending'
+})
+```
+
+The hook supplements tag exclusion; it does not replace it. The preprocessor reports a pending hook as skipped. Keep `filterSpecs: true` and
+`omitFiltered: true` so automated runs omit manual checks entirely. See the
+[preprocessor hook documentation](https://github.com/badeball/cypress-cucumber-preprocessor/blob/master/docs/cucumber-basics.md#pending--skipped-scenario-hooks).
+Manual scenarios are excluded or skipped, never reported as automated passes.
+
+
 Managing scenario lifecycle, sharing state between steps, setup/teardown, and reusable custom commands with `@badeball/cypress-cucumber-preprocessor`.
 
 ---
@@ -20,7 +43,7 @@ Two things work differently here, and both invert a rule from the Cucumber.js + 
 ## Hooks
 
 ```typescript
-// test/e2e/support/hooks.ts
+// tests/e2e/support/hooks.ts
 import { Before, After, BeforeAll, AfterAll } from '@badeball/cypress-cucumber-preprocessor';
 
 // ── Global setup (runs once before ALL scenarios in a spec file) ───────────
@@ -104,7 +127,7 @@ Aliases are scoped to the current test and cleared automatically between
 scenarios, which is exactly the lifetime a World would have given you.
 
 ```typescript
-// test/e2e/step_definitions/orders/orders.steps.ts
+// tests/e2e/step_definitions/orders/orders.steps.ts
 import { Given, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { config } from '@utils/config';
 import { OrdersPage } from '@pages/orders/OrdersPage';
@@ -150,7 +173,7 @@ cy.wait('@getOrders');
 For expensive authentication flows, use `cy.session()` to cache and restore auth state across tests:
 
 ```typescript
-// test/e2e/support/hooks.ts
+// tests/e2e/support/hooks.ts
 Before({ tags: '@authenticated' }, function () {
   cy.session(
     'user-auth',
@@ -181,7 +204,7 @@ Before({ tags: '@authenticated' }, function () {
 
 ## Custom Commands
 
-Custom commands reduce repetition in step definitions. Define them in `test/e2e/support/commands.ts` and import them in `test/e2e/support/e2e.ts`.
+Custom commands reduce repetition in step definitions. Define them in `tests/e2e/support/commands.ts` and import them in `tests/e2e/support/e2e.ts`.
 
 ### getByTestId
 
@@ -212,7 +235,7 @@ Cypress.Commands.add('getByTestId', (id: string) =>
 | Runs per | Scenario | Once per spec file |
 | Parallel note | Each spec file has its own lifecycle | Runs per spec file, not globally |
 
-> For true global setup across all spec files, use `test/e2e/support/e2e.ts` or a `setupNodeEvents` task in `cypress.config.ts`.
+> For true global setup across all spec files, use `tests/e2e/support/e2e.ts` or a `setupNodeEvents` task in `cypress.config.ts`.
 
 ---
 

@@ -22,7 +22,7 @@ business reader sees:
 ```gherkin
 # Evidence: src/orders/order-service.js — cancelOrder()
 # Evidence: src/orders/orders.routes.js — POST /orders/:id/cancel
-# Tests: test/order-service.test.js — "cancels a pending order", "does not cancel a shipped order" (unit, in-memory repository)
+# Tests: tests/order-service.test.js — "cancels a pending order", "does not cancel a shipped order" (unit, in-memory repository)
 # Status: Implemented, unverified — covered by 2 tests, analyzed, not run; no test covers the confirmed or cancelled cases
 # See also: ordering/manage-orders/check-order-status.feature (owns the order-ownership rule)
 ```

@@ -1,5 +1,30 @@
 # Hooks & World
 
+## Manual scenarios
+
+Tag checks that will remain manual with `@manual` on the scenario or outline, alongside the
+run-level tag. Keep them beside automated scenarios in the same `.feature` file as documentation
+and a tester checklist. Avoid feature-level `@manual` on mixed files, because tags are inherited.
+Manual-only steps need no bindings when automated runs exclude them with `not @manual`.
+
+Optionally add this hook to the suite's loaded support code:
+
+```typescript
+import { Before } from '@cucumber/cucumber'
+import type { PlaywrightWorld } from './world'
+
+Before({ tags: '@manual' }, function (this: PlaywrightWorld) {
+  return 'pending'
+})
+```
+
+The hook supplements tag exclusion; it does not replace it. Register this hook before browser setup hooks. Pending results fail strict Cucumber.js runs,
+and selected manual steps without bindings may still be undefined. Retain strict checking and
+exclude manual scenarios from all automated profiles. See the
+[Cucumber.js configuration options](https://github.com/cucumber/cucumber-js/blob/main/docs/configuration.md#options).
+Manual scenarios are excluded or skipped, never reported as automated passes.
+
+
 Managing browser lifecycle, shared scenario context, and setup/teardown with `@cucumber/cucumber`.
 
 ---
@@ -50,7 +75,7 @@ setWorldConstructor(PlaywrightWorld);
 ## Hooks
 
 ```typescript
-// test/e2e/support/hooks.ts
+// tests/e2e/support/hooks.ts
 import { Before, After, BeforeAll, AfterAll, Status } from '@cucumber/cucumber';
 import { chromium } from '@playwright/test';
 import { PlaywrightWorld } from './world';
@@ -141,7 +166,7 @@ Before({ order: 2, tags: '@authenticated' }, async function (this: PlaywrightWor
 For faster test runs, save auth state once and reuse it across scenarios:
 
 ```typescript
-// test/global-setup.ts — run once to generate auth state
+// tests/global-setup.ts — run once to generate auth state
 import { chromium } from '@playwright/test';
 import { config } from '../utils/config';
 import path from 'path';

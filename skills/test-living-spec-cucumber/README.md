@@ -1,8 +1,15 @@
 # test-living-spec-cucumber
 
 Maintain executable Cucumber living specifications. Gherkin features live under the repository's
-`specs/features/` directory by domain and capability. Step definitions and Page Objects stay in
-the app or package that runs them.
+`specs/features/` directory by domain and capability. Each app has a single E2E suite in its own
+`tests/e2e/`, containing step definitions, support files, and Page Objects. Multi-app integration
+uses a dedicated workspace package at repository-root `tests/e2e/`, created only when a concrete
+flow requires multiple apps. Both scopes discover `.feature` files directly from `specs/features/`.
+
+Scenarios tagged `@manual` stay in the same feature files as documentation and a tester checklist.
+Automated commands and CI/CD profiles exclude them with `not @manual`, preserving cumulative
+run levels. An optional tagged `Before` hook may mark them as `pending`; filtering keeps them
+out of CI because pending results can fail strict runs.
 
 ## Installation
 
@@ -30,8 +37,9 @@ the tests. If the project has several runners, include the test command or profi
 > `apps/storefront/` and uses `npm run test:bdd`. Reuse its existing steps and verify the
 > affected scenario.
 
-The skill checks whether Cucumber discovers the feature and resolves its steps. It runs the
-affected scenarios when the test environment is available and reports any execution blocker.
+The skill runs `npm run typecheck:e2e` and `npm run lint:e2e` in the owning app or multi-app
+package before checking Cucumber discovery and step bindings. It runs the affected scenarios
+when the test environment is available and reports static-check or execution blockers.
 
 ## Resources
 

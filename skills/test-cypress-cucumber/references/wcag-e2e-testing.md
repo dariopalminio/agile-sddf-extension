@@ -29,19 +29,19 @@ npm install --save-dev cypress-axe axe-core
 ### Register commands
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 import 'cypress-axe';
 ```
 
 ```typescript
-// test/e2e/support/e2e.ts
+// tests/e2e/support/e2e.ts
 import './commands';
 ```
 
 ### TypeScript types (if needed)
 
 ```typescript
-// test/e2e/support/index.d.ts
+// tests/e2e/support/index.d.ts
 import 'cypress-axe';
 ```
 
@@ -52,7 +52,7 @@ import 'cypress-axe';
 ### Basic test
 
 ```typescript
-// test/e2e/specs/a11y/homepage.cy.ts
+// tests/e2e/specs/a11y/homepage.cy.ts
 describe('Accessibility', () => {
   it('homepage has no WCAG violations', () => {
     cy.visit('/');
@@ -139,18 +139,18 @@ Feature file:
 Feature: Accesibilidad
 
   Scenario: El dashboard cumple con WCAG 2.2 AA
-    Given el usuario ha iniciado sesión
+    Given the user is signed in
     When visita el dashboard
-    Then la página no debería tener violaciones de accesibilidad
+    Then the page should have no accessibility violations
 ```
 
 Step definitions:
 
 ```typescript
-// test/e2e/step_definitions/a11y/accessibility.steps.ts
+// tests/e2e/step_definitions/a11y/accessibility.steps.ts
 import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 
-Given('el usuario ha iniciado sesión', () => {
+Given('the user is signed in', () => {
   cy.setCookie('auth_token', Cypress.env('TEST_AUTH_TOKEN'));
 });
 
@@ -158,7 +158,7 @@ When('visita el dashboard', () => {
   cy.visit('/dashboard');
 });
 
-Then('la página no debería tener violaciones de accesibilidad', () => {
+Then('the page should have no accessibility violations', () => {
   cy.injectAxe();
   cy.checkA11y(null, {
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] },
@@ -200,7 +200,7 @@ Then('la página no debería tener violaciones de accesibilidad', () => {
   uses: actions/upload-artifact@v4
   with:
     name: a11y-failures
-    path: test/e2e/screenshots/
+    path: tests/e2e/screenshots/
 ```
 
 ---

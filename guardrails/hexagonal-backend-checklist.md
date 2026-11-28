@@ -99,7 +99,7 @@ src/                                            # or src/<module>/ — same shap
 ├── adapters/out/persistence/<x>.repository.ts + <x>.mapper.ts   # Domain ↔ PersistenceModel
 ├── adapters/out/{messaging,http,cache,clock,id-generator}/      # one outgoing port each; translate only
 ├── composition/container.ts                    # the only file that names implementations
-├── test/fakes/                                 # in-memory fakes of outgoing ports
+├── tests/fakes/                                 # in-memory fakes of outgoing ports
 └── shared/{errors,types,utils}/                # no business meaning
 ```
 

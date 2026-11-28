@@ -52,7 +52,7 @@ module.exports = {
 Screenshots are attached to the HTML report via `this.attach()` in the `After` hook. No external image files are needed — they are base64-embedded directly in the HTML.
 
 ```typescript
-// test/e2e/support/hooks.ts
+// tests/e2e/support/hooks.ts
 import { After, Status } from '@cucumber/cucumber';
 import { PlaywrightWorld } from './world';
 
@@ -119,6 +119,8 @@ jobs:
           node-version: '20'
 
       - run: npm ci
+      - run: npm run typecheck:e2e
+      - run: npm run lint:e2e
 
       - run: npx playwright install --with-deps chromium
 
@@ -153,11 +155,12 @@ Add to a local profile (do not use in CI — it does not buffer output correctly
 // cucumber.js
 module.exports = {
   local: {
-    require:       ['test/e2e/support/hooks.ts', 'test/e2e/step_definitions/**/*.ts'],
+    require:       ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
     requireModule: ['ts-node/register'],
     format:        ['@cucumber/pretty-formatter'],
-    paths:         ['test/e2e/features/**/*.feature'],
+    paths:         ['tests/e2e/features/**/*.feature'],
     publishQuiet:  true,
+    tags:          'not @manual',
   },
 };
 ```

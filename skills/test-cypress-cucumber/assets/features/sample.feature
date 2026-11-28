@@ -1,32 +1,36 @@
-# language: es
 @auth @smoke
-Característica: Autenticación de usuario
-  Como usuario registrado
-  Quiero iniciar sesión en la aplicación
-  Para poder acceder a mi cuenta
+Feature: User authentication
+  As a registered user
+  I want to sign in to the application
+  So that I can access my account
 
-  Antecedentes:
-    Dado que el usuario está en la página de inicio de sesión
+  Background:
+    Given the user is on the login page
 
   @smoke
-  Escenario: Inicio de sesión exitoso con credenciales válidas
-    Cuando el usuario ingresa credenciales válidas
-    Entonces debería ser redirigido al panel de control
-    Y debería ver su nombre de usuario en el encabezado
+  Scenario: Successful login with valid credentials
+    When the user enters valid credentials
+    Then the user should be redirected to the dashboard
+    And the user should see their username in the header
 
   @regression
-  Escenario: Inicio de sesión fallido con contraseña incorrecta
-    Cuando el usuario ingresa una contraseña incorrecta
-    Entonces debería ver el mensaje de error "Credenciales inválidas"
-    Y debería permanecer en la página de inicio de sesión
+  Scenario: Failed login with an incorrect password
+    When the user enters an incorrect password
+    Then the user should see the error message "Invalid credentials"
+    And the user should remain on the login page
 
   @regression
-  Esquema del escenario: Inicio de sesión fallido con campos vacíos
-    Cuando el usuario envía el formulario con email "<email>" y contraseña "<contraseña>"
-    Entonces debería ver un error de validación para el campo "<campo>"
+  Scenario Outline: Failed login with missing fields
+    When the user submits the form with email "<email>" and password "<password>"
+    Then the user should see a validation error for the "<field>" field
 
-    Ejemplos:
-      | email             | contraseña  | campo      |
+    Examples:
+      | email             | password  | field      |
       |                   | password123 | email      |
-      | user@example.com  |             | contraseña |
+      | user@example.com  |             | password |
       |                   |             | email      |
+
+  @manual @regression
+  Scenario: Review the printed sign-in instructions
+    When the tester reviews the printed sign-in instructions
+    Then the instructions describe the current sign-in process clearly

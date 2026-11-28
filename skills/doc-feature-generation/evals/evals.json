@@ -250,7 +250,7 @@
       },
       "expected": {
         "output_files": ["specs/features/feature-inventory.md"],
-        "contains": ["test/order-service.test.js", "analyzed, not run", "no test covers", "@implemented-unverified"],
+        "contains": ["tests/order-service.test.js", "analyzed, not run", "no test covers", "@implemented-unverified"],
         "not_contains": ["# Status: Confirmed"],
         "decision": "APPROVED"
       },
@@ -260,12 +260,12 @@
       "id": "TC-014",
       "name": "check-reported-by-the-user-confirms-what-it-covers",
       "type": "happy-path",
-      "description": "At the review checkpoint the user reports that the tests of test/order-service.test.js pass in CI on the current code. The features those tests cover become Confirmed, limited to what the tests cover and to their in-memory environment; features no test covers keep their status.",
+      "description": "At the review checkpoint the user reports that the tests of tests/order-service.test.js pass in CI on the current code. The features those tests cover become Confirmed, limited to what the tests cover and to their in-memory environment; features no test covers keep their status.",
       "input": {
         "input_path": "examples/input/order-desk",
         "conversation": [
           { "user": "Reverse-engineer this repository and generate its feature files." },
-          { "user": "The tests in test/order-service.test.js pass in our CI on the current main branch. Approved, write it." }
+          { "user": "The tests in tests/order-service.test.js pass in our CI on the current main branch. Approved, write it." }
         ]
       },
       "expected": {

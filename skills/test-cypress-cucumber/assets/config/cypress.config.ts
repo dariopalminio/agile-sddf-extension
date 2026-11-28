@@ -5,15 +5,15 @@ import createEsbuildPlugin from '@bahmutov/cypress-esbuild-preprocessor'
 export default defineConfig({
   e2e: {
     baseUrl: process.env.VITE_APP_TO_TEST_URI ?? 'http://localhost:5173',
-    specPattern: 'test/e2e/features/**/*.feature',
-    supportFile: 'test/e2e/support/e2e.ts',
+    specPattern: 'tests/e2e/features/**/*.feature',
+    supportFile: 'tests/e2e/support/e2e.ts',
     viewportWidth: 1280,
     viewportHeight: 720,
     video: true,
     screenshotOnRunFailure: true,
     retries: { runMode: 0, openMode: 0 },
     env: {
-      tags: '@regression',
+      tags: 'not @manual',
     },
     async setupNodeEvents(on, config) {
       await addCucumberPreprocessorPlugin(on, config)

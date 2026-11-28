@@ -29,3 +29,8 @@ Feature: User Authentication
       |                   | password123 | email    |
       | user@example.com  |             | password |
       |                   |             | email    |
+
+  @manual @regression
+  Scenario: Review the printed sign-in instructions
+    When the tester reviews the printed sign-in instructions
+    Then the instructions describe the current sign-in process clearly

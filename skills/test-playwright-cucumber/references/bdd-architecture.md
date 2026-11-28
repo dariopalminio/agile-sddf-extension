@@ -10,7 +10,7 @@ See file: `\bdd-architecture.plantuml`
 
 ## Feature creation process
 
-> All paths in this section are relative to the test root (`test/e2e/`). See `references/project-structure.md` for the full layout.
+> All paths in this section are relative to the test root (`tests/e2e/`). See `references/project-structure.md` for the full layout.
 
 - **Step 1 – Feature file**
 features/login.feature

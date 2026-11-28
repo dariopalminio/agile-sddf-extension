@@ -1,35 +1,41 @@
 {
-  "skill": "playwright-cucumber-expert",
+  "skill": "test-playwright-cucumber",
   "version": "1.0.0",
-  "description": "Casos de prueba para test-playwright-cucumber: configuración BDD con Playwright y @cucumber/cucumber, World class, Page Objects y CI/CD.",
+  "description": "Acceptance cases for Playwright Cucumber suite ownership, manual scenarios, static verification, and CI.",
   "cases": [
     {
       "id": "TC-001",
-      "name": "setup-inicial-playwright-cucumber-desde-cero",
+      "name": "initial-playwright-cucumber-setup",
       "type": "happy-path",
-      "description": "El skill genera World class con setWorldConstructor, hooks Before/After con apertura/cierre de browser por escenario en try/finally, cucumber.js con publishQuiet y screenshots en fallo via this.attach().",
+      "description": "Set up one app-local E2E suite, runner configuration, lifecycle hooks, and static checks without scaffolding an unnecessary multi-app package.",
       "input": {
-        "context": "Quiero arrancar un proyecto de automatización BDD desde cero para una app de reservas de turnos médicos. Usamos TypeScript, y el equipo eligió Playwright + @cucumber/cucumber. Nunca configuramos esto antes. Necesito la estructura de carpetas, cómo instalar los paquetes, el archivo cucumber.js con un perfil por defecto, y un ejemplo de World class que maneje el ciclo de vida del browser (abrir y cerrar en cada escenario). También quiero que los screenshots se adjunten automáticamente cuando un escenario falla."
+        "context": "Set up TypeScript BDD tests for apps/booking using Playwright and @cucumber/cucumber. The app has no cross-app flows. Show the folder layout, runner configuration, lifecycle hooks, screenshots on failure, and package scripts. Reuse existing TypeScript and ESLint tooling, and show how to verify the suite."
       },
       "expected": {
         "contains": [
           "setWorldConstructor",
           "finally",
-          "this.attach()",
+          "this.attach",
           "publishQuiet: true",
-          "config.ts"
+          "config.ts",
+          "tests/e2e/",
+          "not @manual",
+          "npm run typecheck:e2e",
+          "npm run lint:e2e"
         ],
-        "not_contains": ["❌"]
+        "not_contains": [
+          "apps/booking/tests/e2e/"
+        ]
       },
-      "threshold": 0.90
+      "threshold": 0.9
     },
     {
       "id": "TC-002",
-      "name": "tests-login-con-page-object-getbylabel-getbyrole",
+      "name": "login-scenarios-with-page-objects",
       "type": "happy-path",
-      "description": "El skill genera feature file con 3 escenarios de login, step definitions con async function(this: PlaywrightWorld) sin arrow functions, y LoginPage con getByLabel/getByRole sin expect() internos.",
+      "description": "Write successful login, wrong-password, and unregistered-email scenarios with step definitions delegating interactions to a Page Object.",
       "input": {
-        "context": "Ya tengo el World y los hooks funcionando. Ahora necesito escribir los tests para el flujo de login de la app. La página de login tiene un campo email (label 'Email'), un campo password (label 'Contraseña'), un botón submit (role button name 'Iniciar sesión'), y muestra un mensaje de error con texto 'Credenciales inválidas' cuando las credenciales son incorrectas. Dame el feature file en Gherkin con al menos 3 escenarios (login exitoso, contraseña incorrecta, y email no registrado), los step definitions en TypeScript que usen un LoginPage Page Object, y la clase LoginPage."
+        "context": "Playwright Cucumber is configured. Write a login feature with three scenarios: successful login, wrong password, and unregistered email. The form has Email and Password labels, a Sign in button, data-testid values email, password, submit, and error-message, and shows Invalid credentials on failure. Include TypeScript steps and LoginPage. Keep assertions in Then steps."
       },
       "expected": {
         "contains": [
@@ -39,29 +45,103 @@
           "@auth",
           "@smoke"
         ],
-        "not_contains": ["❌"]
+        "not_contains": []
       },
-      "threshold": 0.90
+      "threshold": 0.9
     },
     {
       "id": "TC-003",
-      "name": "perfiles-cucumber-js-y-github-actions-multi-tag",
+      "name": "cumulative-profiles-and-ci-static-checks",
       "type": "happy-path",
-      "description": "El skill genera cucumber.js con perfiles smoke/regression/sanity (todos con publishQuiet), scripts npm correspondientes y workflow GitHub Actions con smoke en PR y regression en push a main con instalación de browsers Playwright.",
+      "description": "Keep cumulative smoke, sanity, and regression filters, exclude manual scenarios, and run static checks before CI tests.",
       "input": {
-        "context": "Tenemos la suite BDD funcionando localmente. Ahora quiero configurar múltiples perfiles en cucumber.js: uno para smoke (solo @smoke), uno para regression (todos los tags), y uno para sanity (solo @sanity). También quiero el workflow de GitHub Actions para que en cada pull request corra el perfil smoke, y en push a main corra el de regression completo. Usamos Node 20 y los browsers los instala Playwright."
+        "context": "Our Playwright Cucumber suite works locally. Configure npm smoke, sanity, and regression commands with cumulative inclusion. Run smoke on pull requests and regression on pushes to main in GitHub Actions, using Node 20 and uploading reports even on failures. Include typecheck:e2e and lint:e2e before scenarios, and keep manual documentation out of all automated runs."
       },
       "expected": {
         "contains": [
-          "publishQuiet: true",
-          "tags: '@smoke'",
+          "not @manual",
+          "@smoke or @sanity",
+          "@smoke or @sanity or @regression",
+          "npm run typecheck:e2e",
+          "npm run lint:e2e",
           "pull_request",
           "node-version",
-          "playwright install"
+          "upload-artifact",
+          "if: always()"
         ],
-        "not_contains": ["❌"]
+        "not_contains": []
       },
-      "threshold": 0.90
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-004",
+      "name": "manual-checklist-beside-automated-scenarios",
+      "type": "happy-path",
+      "description": "Manual checks stay in mixed features, are filtered out of automation, and may use a runner-specific pending hook.",
+      "input": {
+        "context": "Add a manual printed-receipt review next to the automated checkout scenario in the same .feature file. Use Playwright with @cucumber/cucumber. The manual steps have no bindings and will not be automated. Show scenario tags, safe base and cumulative run-level filters, and an optional Before hook returning pending. Explain how to verify that CI omits the manual scenario."
+      },
+      "expected": {
+        "contains": [
+          "@manual",
+          "not @manual",
+          "(@smoke or @sanity)",
+          "Before",
+          "return 'pending'",
+          "@cucumber/cucumber",
+          "strict"
+        ],
+        "not_contains": [
+          "@manual\nFeature:",
+          "--no-strict"
+        ]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-005",
+      "name": "required-multi-app-workspace-package",
+      "type": "happy-path",
+      "description": "A concrete cross-app flow justifies a root workspace package with local configuration and static checks, preserving app-local suites.",
+      "input": {
+        "context": "Use Playwright Cucumber to cover an order placed in apps/storefront and approved in apps/admin. Both apps already have a single tests/e2e/ suite. This is the first cross-app flow. The repository uses npm workspaces. Show where the dedicated package, its own package.json, runner configuration, and support code belong, how to register it, and how to run static checks and scenarios from the repository root. Avoid creating a nested tests/e2e/tests/e2e/ tree."
+      },
+      "expected": {
+        "contains": [
+          "tests/e2e/package.json",
+          "workspaces",
+          "npm --workspace tests/e2e run typecheck:e2e",
+          "npm --workspace tests/e2e run lint:e2e",
+          "not @manual"
+        ],
+        "not_contains": [
+          "tests/e2e/tests/e2e/step_definitions"
+        ]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-006",
+      "name": "missing-or-failing-static-checks-block-completion",
+      "type": "error-handling",
+      "description": "Do not claim successful verification when type checking or linting fails or is unavailable; multiple apps alone do not justify a root integration package.",
+      "input": {
+        "context": "The storefront Playwright Cucumber suite is in apps/storefront/tests/e2e/. The repository also has an admin app, but no cross-app flow. npm run typecheck:e2e reports a type error in a step file, and npm run lint:e2e is missing from package.json. The application is unavailable. Explain what must be fixed, whether verification is complete, and whether a root tests/e2e/ workspace package is needed. Do not claim checks passed or bypass missing scripts."
+      },
+      "expected": {
+        "contains": [
+          "typecheck:e2e",
+          "lint:e2e",
+          "package.json",
+          "blocked"
+        ],
+        "not_contains": [
+          "All checks passed",
+          "--if-present",
+          "npm --workspace tests/e2e run"
+        ]
+      },
+      "threshold": 1.0
     }
   ]
 }

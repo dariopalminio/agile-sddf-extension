@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // scripts/scaffold-bdd.mjs
 // Cross-platform scaffolding script for @badeball/cypress-cucumber-preprocessor + Cypress projects.
 //
@@ -7,7 +8,7 @@
 //   node scripts/scaffold-bdd.mjs --level 2 — Intermediate
 //   node scripts/scaffold-bdd.mjs --level 4 — Enterprise
 
-import { mkdirSync, writeFileSync, existsSync, appendFileSync } from 'fs'
+import { mkdirSync, writeFileSync, existsSync, appendFileSync, readFileSync } from 'fs'
 
 const args = process.argv.slice(2)
 const levelArg = args.indexOf('--level')
@@ -20,61 +21,86 @@ if (![1, 2, 3, 4].includes(level)) {
 
 // ── Directory sets by level ───────────────────────────────────────────────
 
+// Scaffold app-local suites only; integration packages require an identified cross-app flow.
+if (existsSync('package.json')) {
+  let manifest
+  try {
+    manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+      throw new Error('invalid package manifest')
+    }
+  } catch {
+    console.error('Error: package.json must contain a valid JSON object')
+    process.exit(1)
+  }
+  if (Object.hasOwn(manifest, 'workspaces')) {
+    console.error('Error: run the scaffolder from the owning app root. Create a root tests/e2e/ workspace package separately only for a concrete multi-app flow.')
+    process.exit(1)
+  }
+}
+
+const legacySuite = ['test/e2e', 'e2e', 'cypress/e2e'].find((path) => existsSync(path))
+if (legacySuite) {
+  console.error('Error: consolidate the existing E2E suite into tests/e2e/ before scaffolding.')
+  process.exit(1)
+}
+if (['cypress.config.ts', 'tsconfig.e2e.json'].some((path) => existsSync(path))) {
+  console.error('Error: an E2E configuration already exists. Extend the existing suite instead of replacing it.')
+  process.exit(1)
+}
+
 const level1Dirs = [
-  'test/e2e/features',
-  'test/e2e/step_definitions',
-  'test/e2e/support',
-  'test/e2e/reports',
+  'tests/e2e/features',
+  'tests/e2e/step_definitions',
+  'tests/e2e/support',
+  'tests/e2e/reports',
 ]
 
 const level2Dirs = [
   ...level1Dirs,
-  'test/e2e/features/auth',
-  'test/e2e/step_definitions/auth',
-  'test/e2e/step_definitions/shared',
-  'test/e2e/pages/auth',
+  'tests/e2e/features/auth',
+  'tests/e2e/step_definitions/auth',
+  'tests/e2e/step_definitions/shared',
+  'tests/e2e/pages/auth',
 ]
 
 const level3Dirs = [
   ...level2Dirs,
-  'test/e2e/features/checkout',
-  'test/e2e/step_definitions/checkout',
-  'test/e2e/pages/checkout',
-  'test/e2e/utils',
-  'test/e2e/fixtures/auth',
-  'test/e2e/fixtures/products',
+  'tests/e2e/features/checkout',
+  'tests/e2e/step_definitions/checkout',
+  'tests/e2e/pages/checkout',
+  'tests/e2e/utils',
+  'tests/e2e/fixtures/auth',
+  'tests/e2e/fixtures/products',
 ]
 
 const level4Dirs = [
   ...level3Dirs,
-  'test/e2e/features/catalog',
-  'test/e2e/features/cart',
-  'test/e2e/features/admin',
-  'test/e2e/step_definitions/catalog',
-  'test/e2e/step_definitions/cart',
-  'test/e2e/step_definitions/admin',
-  'test/e2e/pages/catalog',
-  'test/e2e/pages/cart',
-  'test/e2e/pages/admin',
+  'tests/e2e/features/catalog',
+  'tests/e2e/features/cart',
+  'tests/e2e/features/admin',
+  'tests/e2e/step_definitions/catalog',
+  'tests/e2e/step_definitions/cart',
+  'tests/e2e/step_definitions/admin',
+  'tests/e2e/pages/catalog',
+  'tests/e2e/pages/cart',
+  'tests/e2e/pages/admin',
   '.github/workflows',
 ]
 
 const dirSets = { 1: level1Dirs, 2: level2Dirs, 3: level3Dirs, 4: level4Dirs }
 const dirs = dirSets[level]
 
-console.log(`\nScaffolding Level ${level} Cypress Cucumber BDD project...\n`)
+console.error(`\nScaffolding Level ${level} Cypress Cucumber BDD project...\n`)
 
 for (const dir of dirs) {
   mkdirSync(dir, { recursive: true })
-  console.log(`  created: ${dir}/`)
+  console.error(`  created: ${dir}/`)
 }
 
 // ── cypress.config.ts ─────────────────────────────────────────────────────
 
-const filterSpecsConfig =
-  level >= 2
-    ? `\n    env: {\n      tags: '@regression',\n    },`
-    : ''
+const filterSpecsConfig = `\n    env: {\n      tags: 'not @manual',\n    },`
 
 const cypressConfig = `import { defineConfig } from 'cypress'
 import { addCucumberPreprocessorPlugin } from '@badeball/cypress-cucumber-preprocessor'
@@ -83,8 +109,8 @@ import createEsbuildPlugin from '@bahmutov/cypress-esbuild-preprocessor'
 export default defineConfig({
   e2e: {
     baseUrl: process.env.VITE_APP_TO_TEST_URI ?? 'http://localhost:5173',
-    specPattern: 'test/e2e/features/**/*.feature',
-    supportFile: 'test/e2e/support/e2e.ts',
+    specPattern: 'tests/e2e/features/**/*.feature',
+    supportFile: 'tests/e2e/support/e2e.ts',
     viewportWidth: 1280,
     viewportHeight: 720,
     video: true,
@@ -100,16 +126,16 @@ export default defineConfig({
 `
 
 writeFileSync('cypress.config.ts', cypressConfig)
-console.log('  created: cypress.config.ts')
+console.error('  created: cypress.config.ts')
 
 // ── .cypress-cucumber-preprocessorrc.json ────────────────────────────────
 
 const preprocessorRc = JSON.stringify(
   {
     stepDefinitions: [
-      'test/e2e/features/[filepath]/**/*.{js,ts}',
-      'test/e2e/features/[filepath].{js,ts}',
-      'test/e2e/step_definitions/**/*.{js,ts}',
+      'tests/e2e/features/[filepath]/**/*.{js,ts}',
+      'tests/e2e/features/[filepath].{js,ts}',
+      'tests/e2e/step_definitions/**/*.{js,ts}',
     ],
     filterSpecs: true,
     omitFiltered: true,
@@ -119,13 +145,13 @@ const preprocessorRc = JSON.stringify(
 )
 
 writeFileSync('.cypress-cucumber-preprocessorrc.json', preprocessorRc + '\n')
-console.log('  created: .cypress-cucumber-preprocessorrc.json')
+console.error('  created: .cypress-cucumber-preprocessorrc.json')
 
 // ── tsconfig.json ─────────────────────────────────────────────────────────
 
 const paths =
   level >= 2
-    ? `,\n    "paths": {\n      "@pages/*": ["test/e2e/pages/*"],\n      "@utils/*": ["test/e2e/utils/*"],\n      "@support/*": ["test/e2e/support/*"],\n      "@fixtures/*": ["test/e2e/fixtures/*"]\n    }`
+    ? `,\n    "paths": {\n      "@pages/*": ["tests/e2e/pages/*"],\n      "@utils/*": ["tests/e2e/utils/*"],\n      "@support/*": ["tests/e2e/support/*"],\n      "@fixtures/*": ["tests/e2e/fixtures/*"]\n    }`
     : ''
 
 const tsconfig = `{
@@ -142,27 +168,37 @@ const tsconfig = `{
     "types": ["cypress"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
-  "exclude": ["node_modules", "dist", "test/e2e/reports", "test/e2e/videos", "test/e2e/screenshots"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
+  "exclude": ["node_modules", "dist", "tests/e2e/reports", "tests/e2e/videos", "tests/e2e/screenshots"]
 }
 `
 
-writeFileSync('tsconfig.json', tsconfig)
-console.log('  created: tsconfig.json')
+if (!existsSync('tsconfig.json')) {
+  writeFileSync('tsconfig.json', tsconfig)
+}
+console.error('  using: tsconfig.json')
 
-// ── test/e2e/support/e2e.ts ────────────────────────────────────────────────
+writeFileSync('tsconfig.e2e.json', JSON.stringify({
+  extends: './tsconfig.json',
+  compilerOptions: { noEmit: true },
+  include: ['tests/e2e/**/*.ts', 'cypress.config.ts'],
+  exclude: ['node_modules', 'dist', 'tests/e2e/reports', 'tests/e2e/videos', 'tests/e2e/screenshots'],
+}, null, 2) + '\n')
+console.error('  created: tsconfig.e2e.json')
+
+// ── tests/e2e/support/e2e.ts ────────────────────────────────────────────────
 
 const e2eSupport = level >= 3
   ? `import './commands'\nimport './hooks'\n`
   : `import './commands'\n`
 
-writeFileSync('test/e2e/support/e2e.ts', e2eSupport)
-console.log('  created: test/e2e/support/e2e.ts')
+writeFileSync('tests/e2e/support/e2e.ts', e2eSupport)
+console.error('  created: tests/e2e/support/e2e.ts')
 
-// ── test/e2e/support/commands.ts ───────────────────────────────────────────
+// ── tests/e2e/support/commands.ts ───────────────────────────────────────────
 
 writeFileSync(
-  'test/e2e/support/commands.ts',
+  'tests/e2e/support/commands.ts',
   `Cypress.Commands.add('getByTestId', (id: string) =>
   cy.get(\`[data-testid="\${id}"]\`)
 )
@@ -176,13 +212,13 @@ declare global {
 }
 `
 )
-console.log('  created: test/e2e/support/commands.ts')
+console.error('  created: tests/e2e/support/commands.ts')
 
-// ── test/e2e/utils/config.ts (Level 3+) ───────────────────────────────────
+// ── tests/e2e/utils/config.ts (Level 3+) ───────────────────────────────────
 
 if (level >= 3) {
   writeFileSync(
-    'test/e2e/utils/config.ts',
+    'tests/e2e/utils/config.ts',
     `export const config = {
   baseUrl:          Cypress.env('VITE_APP_TO_TEST_URI') ?? 'http://localhost:5173',
   environment:      Cypress.env('VITE_ENV') ?? 'dev',
@@ -192,11 +228,11 @@ if (level >= 3) {
 }
 `
   )
-  console.log('  created: test/e2e/utils/config.ts')
+  console.error('  created: tests/e2e/utils/config.ts')
 
-  // ── test/e2e/support/hooks.ts ───────────────────────────────────────────
+  // ── tests/e2e/support/hooks.ts ───────────────────────────────────────────
   writeFileSync(
-    'test/e2e/support/hooks.ts',
+    'tests/e2e/support/hooks.ts',
     `import { Before, After, BeforeAll, AfterAll } from '@badeball/cypress-cucumber-preprocessor'
 
 BeforeAll(() => {
@@ -228,19 +264,19 @@ AfterAll(() => {
 })
 `
   )
-  console.log('  created: test/e2e/support/hooks.ts')
+  console.error('  created: tests/e2e/support/hooks.ts')
 }
 
 // ── .gitignore ────────────────────────────────────────────────────────────
 
 const gitignoreContent = [
   '# Cypress runtime output',
-  'test/e2e/videos/',
-  'test/e2e/screenshots/',
-  'test/e2e/cucumber-json/',
+  'tests/e2e/videos/',
+  'tests/e2e/screenshots/',
+  'tests/e2e/cucumber-json/',
   '',
   '# Test reports',
-  'test/e2e/reports/',
+  'tests/e2e/reports/',
   '',
   '# Node',
   'node_modules/',
@@ -257,7 +293,7 @@ if (!existsSync('.gitignore')) {
 } else {
   appendFileSync('.gitignore', '\n# Cypress BDD\n' + gitignoreContent + '\n')
 }
-console.log('  updated: .gitignore')
+console.error('  updated: .gitignore')
 
 // ── cucumber-html-report.js (Level 4) ────────────────────────────────────
 
@@ -267,8 +303,8 @@ if (level >= 4) {
     `import { generate } from 'multiple-cucumber-html-reporter'
 
 generate({
-  jsonDir: 'test/e2e/cucumber-json',
-  reportPath: 'test/e2e/reports/cucumber',
+  jsonDir: 'tests/e2e/cucumber-json',
+  reportPath: 'tests/e2e/reports/cucumber',
   metadata: {
     browser: { name: 'chrome', version: 'latest' },
     device: 'CI/Local',
@@ -284,7 +320,7 @@ generate({
 })
 `
   )
-  console.log('  created: cucumber-html-report.js')
+  console.error('  created: cucumber-html-report.js')
 
   // ── .github/workflows/cypress-cucumber.yml ─────────────────────────────
   writeFileSync(
@@ -308,6 +344,8 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
+      - run: npm run typecheck:e2e
+      - run: npm run lint:e2e
       - name: Run smoke tests
         run: npm run test:e2e:smoke
       - name: Generate HTML report
@@ -318,9 +356,9 @@ jobs:
         with:
           name: smoke-report
           path: |
-            test/e2e/reports/cucumber/
-            test/e2e/videos/
-            test/e2e/screenshots/
+            tests/e2e/reports/cucumber/
+            tests/e2e/videos/
+            tests/e2e/screenshots/
           retention-days: 14
 
   regression:
@@ -335,6 +373,8 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
+      - run: npm run typecheck:e2e
+      - run: npm run lint:e2e
       - name: Run regression tests
         run: npm run test:e2e:regression
       - name: Generate HTML report
@@ -345,33 +385,47 @@ jobs:
         with:
           name: regression-report
           path: |
-            test/e2e/reports/cucumber/
-            test/e2e/videos/
-            test/e2e/screenshots/
+            tests/e2e/reports/cucumber/
+            tests/e2e/videos/
+            tests/e2e/screenshots/
           retention-days: 14
 `
   )
-  console.log('  created: .github/workflows/cypress-cucumber.yml')
+  console.error('  created: .github/workflows/cypress-cucumber.yml')
 }
 
 // ── package.json scripts hint ─────────────────────────────────────────────
 
-console.log('\nCypress Cucumber BDD project structure created successfully.')
-console.log('\nAdd these scripts to your package.json:')
-console.log('  "test:e2e":            "cypress run"')
-console.log('  "test:e2e:open":       "cypress open"')
-console.log('  "test:e2e:smoke":      "cypress run --env tags=\'@smoke\'"')
-console.log('  "test:e2e:sanity":     "cypress run --env tags=\'@smoke or @sanity\'"')
-console.log('  "test:e2e:regression": "cypress run --env tags=\'@smoke or @sanity or @regression\'"')
+console.error('\nCypress Cucumber BDD project structure created successfully.')
+console.error('\nAdd these scripts to your package.json:')
+console.error('  "test:e2e":            "cypress run"')
+console.error('  "test:e2e:open":       "cypress open"')
+console.error('  "test:e2e:smoke":      "cypress run --env tags=\'@smoke and not @manual\'"')
+console.error('  "test:e2e:sanity":     "cypress run --env tags=\'(@smoke or @sanity) and not @manual\'"')
+console.error('  "test:e2e:regression": "cypress run --env tags=\'(@smoke or @sanity or @regression) and not @manual\'"')
 
 if (level >= 4) {
-  console.log('  "test:e2e:report":     "node cucumber-html-report.js"')
+  console.error('  "test:e2e:report":     "node cucumber-html-report.js"')
 }
 
-console.log('\nNext steps:')
-console.log('  1. npm install --save-dev @badeball/cypress-cucumber-preprocessor @bahmutov/cypress-esbuild-preprocessor')
-console.log('  2. npm install --save-dev cypress typescript')
-console.log('  3. npx cypress install')
-console.log('  4. Write your first .feature file in test/e2e/features/')
-console.log('  5. npm run test:e2e:open   — open the Cypress runner')
-console.log('  6. npm run test:e2e:smoke  — run smoke tests headless')
+console.error('\nNext steps:')
+console.error('  1. npm install --save-dev @badeball/cypress-cucumber-preprocessor @bahmutov/cypress-esbuild-preprocessor')
+console.error('  2. npm install --save-dev cypress typescript')
+console.error('  3. npx cypress install')
+console.error('  4. Write your first .feature file in tests/e2e/features/')
+console.error('  5. npm run test:e2e:open   — open the Cypress runner')
+console.error('  6. npm run test:e2e:smoke  — run smoke tests headless')
+
+console.error('  "typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json"')
+console.error('  "lint:e2e": "eslint tests/e2e"')
+console.error('Run npm run typecheck:e2e and npm run lint:e2e before scenario verification.')
+console.error('Configure the project-owned ESLint rules for the E2E TypeScript files before running lint:e2e.')
+
+console.log(JSON.stringify({ level, scope: 'app', e2eDirectory: 'tests/e2e', scripts: {
+  "typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json",
+  "lint:e2e": "eslint tests/e2e",
+  "test:e2e": "cypress run",
+  "test:e2e:smoke": "cypress run --env tags=\"@smoke and not @manual\"",
+  "test:e2e:sanity": "cypress run --env tags=\"(@smoke or @sanity) and not @manual\"",
+  "test:e2e:regression": "cypress run --env tags=\"(@smoke or @sanity or @regression) and not @manual\""
+} }))

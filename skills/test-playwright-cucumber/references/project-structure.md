@@ -1,19 +1,43 @@
 # Project Structure
 
-Folder layout for `@cucumber/cucumber` + Playwright projects by complexity level.
+## Suite ownership
 
-## Agreements on root e2e testing folder
+Maintain one E2E suite per app at `<app>/tests/e2e/`. All complexity levels, capabilities, and
+run levels extend that same suite. Consolidate legacy layouts instead of adding another tree.
+Run `scripts/scaffold-bdd.mjs` from the owning app root; the app's `cucumber.js` stays beside
+its `package.json`, with discovery and support paths pointing into `tests/e2e/`.
+The scaffolder preserves existing app TypeScript settings and stops if runner configuration or
+legacy E2E trees already exist; update that existing suite instead. Script suggestions are JSON
+on stdout, while progress messages go to stderr.
 
-- E2E / BDD: Centralize in a dedicated top-level `test/e2e/` folder (alternatively, it could be a bare `e2e/` folder if the user prefers).
-- All BDD test files live under test/e2e/ alongside existing Playwright specs. 
-- `cucumber.js` stays at the **project root** (where the Cucumber CLI looks for it by default).
+Create repository-root `tests/e2e/` as a dedicated workspace package only when a concrete flow
+requires multiple apps. Multiple apps or an Enterprise complexity level alone do not justify it.
+Register `tests/e2e` alongside existing workspace entries, preserving those entries. Keep
+`tests/e2e/package.json`, `cucumber.js`, and the integration suite's own static-check configuration
+inside that package. Use package-local `features/`, `step_definitions/`, `support/`, and `pages/`
+paths there, rather than adding a nested `tests/e2e/` directory. Keep app-local flows in each app.
+The app scaffolder does not create this integration package; adapt the templates to these local
+paths when the cross-app flow requires it.
 
-> **Note — why `test/e2e/` instead of the default convention?**
-> - **Cucumber.js default:** with no configuration, Cucumber auto-discovers a `features/` folder at the project root (`features/**/*.feature`) plus its support/step code under `features/`.
-> - **Common Playwright variant:** many projects place E2E tests in a root `e2e/` (or `tests/`) folder.
-> - **This skill's choice:** centralize everything under a single `test/e2e/` folder and point Cucumber there explicitly via `cucumber.js` (the `paths` / `require` / `import` options). This co-locates E2E/BDD with other test types under one top-level `test/`, keeps the repo root clean, and clearly separates E2E from unit/integration tests.
+For example, an order placed in storefront and approved in admin justifies this layout:
 
----
+```text
+apps/storefront/tests/e2e/
+apps/admin/tests/e2e/
+tests/e2e/package.json
+tests/e2e/cucumber.js
+tests/e2e/features/
+tests/e2e/step_definitions/
+tests/e2e/support/
+```
+
+From the repository root, verify that package with `npm --workspace tests/e2e run typecheck:e2e`
+and `npm --workspace tests/e2e run lint:e2e`, then its `test:e2e:smoke` command. App suites run
+`npm run typecheck:e2e` and `npm run lint:e2e` from their app root. All automated entry points
+exclude `@manual`. If features already have a central source such as `specs/features/`, configure
+discovery to use it rather than duplicating `.feature` files in test directories.
+
+The layouts below are relative to an app root. Runner defaults do not change this convention.
 
 ## Level 1 — Basic (1–5 feature files, single developer)
 
@@ -24,7 +48,7 @@ my-project/
 ├── package.json
 ├── .gitignore
 │
-└──test/
+└──tests/
       └──e2e/
           ├── features/
           │   └── login.feature
@@ -49,7 +73,7 @@ my-project/
 ├── package.json
 ├── .gitignore
 │
-└──test/
+└──tests/
       └──e2e/
           ├── features/
           │   ├── auth/
@@ -88,7 +112,7 @@ my-project/
 ├── package.json
 ├── .gitignore
 │
-└──test/
+└──tests/
       └──e2e/
           ├── features/
           │   ├── auth/
@@ -135,7 +159,7 @@ my-project/
 ├── package.json
 ├── .gitignore
 │
-└──test/
+└──tests/
       └──e2e/
           ├── features/
           │   ├── auth/
@@ -189,13 +213,13 @@ my-project/
 
 | Folder | Contents | Notes |
 |--------|----------|-------|
-| `test/e2e/features/` | `.feature` files (Gherkin) | Group by domain |
-| `test/e2e/step_definitions/` | TypeScript step files | Mirror `test/e2e/features/` structure |
-| `test/e2e/pages/` | Page Object classes | See `playwright-automation-expert` |
-| `test/e2e/support/` | `world.ts`, `hooks.ts` | Browser lifecycle management |
-| `test/e2e/utils/` | Config, helpers | No Playwright `page` in config/helpers |
-| `test/e2e/test-data/auth/` | `*.auth.json` storage state | Must be gitignored |
-| `test/e2e/reports/` | Generated HTML/JSON/XML | Must be gitignored |
+| `tests/e2e/features/` | `.feature` files (Gherkin) | Group by domain |
+| `tests/e2e/step_definitions/` | TypeScript step files | Mirror `tests/e2e/features/` structure |
+| `tests/e2e/pages/` | Page Object classes | See `playwright-automation-expert` |
+| `tests/e2e/support/` | `world.ts`, `hooks.ts` | Browser lifecycle management |
+| `tests/e2e/utils/` | Config, helpers | No Playwright `page` in config/helpers |
+| `tests/e2e/test-data/auth/` | `*.auth.json` storage state | Must be gitignored |
+| `tests/e2e/reports/` | Generated HTML/JSON/XML | Must be gitignored |
 
 ---
 
@@ -203,10 +227,10 @@ my-project/
 
 ```
 # Reports
-test/e2e/reports/
+tests/e2e/reports/
 
 # Auth state
-test/e2e/test-data/auth/*.auth.json
+tests/e2e/test-data/auth/*.auth.json
 
 # Node
 node_modules/
@@ -226,9 +250,9 @@ dist/
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@pages/*":   ["test/e2e/pages/*"],
-      "@utils/*":   ["test/e2e/utils/*"],
-      "@support/*": ["test/e2e/support/*"]
+      "@pages/*":   ["tests/e2e/pages/*"],
+      "@utils/*":   ["tests/e2e/utils/*"],
+      "@support/*": ["tests/e2e/support/*"]
     }
   }
 }

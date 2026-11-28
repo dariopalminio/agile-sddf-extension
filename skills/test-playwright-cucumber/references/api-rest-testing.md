@@ -1,5 +1,16 @@
 # API REST Testing
 
+## Contents
+
+- [Setup: API Request Context](#setup-api-request-context)
+- [Login & Register — Positive Cases](#login--register--positive-cases)
+- [Login & Register — Negative Cases](#login--register--negative-cases)
+- [HTTP Status Code Validation](#http-status-code-validation)
+- [Idempotency Verification](#idempotency-verification)
+- [Performance Measurement](#performance-measurement)
+- [JSON Schema Validation](#json-schema-validation)
+- [Quick Reference](#quick-reference)
+
 Testing REST APIs directly with Playwright's `request` context — no browser required.
 
 ---
@@ -57,7 +68,7 @@ export { expect } from '@playwright/test';
 ## Login & Register — Positive Cases
 
 ```typescript
-// test/api/auth.spec.ts
+// tests/api/auth.spec.ts
 import { test, expect } from '@fixtures/index';
 
 test.describe('POST /api/auth/login', () => {
@@ -191,7 +202,7 @@ import { expectStatus, expectSuccess } from '@utils/api-assertions';
 ```
 
 ```typescript
-// test/api/http-codes.spec.ts
+// tests/api/http-codes.spec.ts
 test.describe('HTTP status code assertions', () => {
   test('GET /api/users — 200 OK', async ({ apiContext, authToken }) => {
     const response = await apiContext.get('/api/users', {
@@ -259,7 +270,7 @@ test.describe('HTTP status code assertions', () => {
 Idempotent operations: the same request executed N times produces the same result.
 
 ```typescript
-// test/api/idempotency.spec.ts
+// tests/api/idempotency.spec.ts
 test.describe('Idempotency', () => {
   test('PUT /api/users/:id is idempotent', async ({ apiContext, authToken }) => {
     const userId = 'user-123';
@@ -319,7 +330,7 @@ test.describe('Idempotency', () => {
 ## Performance Measurement
 
 ```typescript
-// test/api/performance.spec.ts
+// tests/api/performance.spec.ts
 // IMPORTANT: Thresholds must be derived from measured baselines, not guessed.
 // How to establish baselines:
 //   1. Run the test suite against a known-good environment (staging or local with prod data volume)
@@ -405,7 +416,7 @@ import { validateSchema } from '@utils/schema-validator';
 ```
 
 ```typescript
-// test/api/schemas.spec.ts
+// tests/api/schemas.spec.ts
 import { test, expect } from '@fixtures/index';
 import { validateSchema } from '@utils/schema-validator';
 

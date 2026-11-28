@@ -90,7 +90,7 @@ src/                                          # or src/<feature>/ — same shape
 ├── adapters/in/<stack>/                      # components, hooks, composables, actions, handlers
 ├── adapters/out/<http|storage|analytics>/    # implements one outgoing port each; translates only
 ├── composition/container.ts                  # the only file that names implementations
-├── test/fakes/                               # in-memory fakes of outgoing ports
+├── tests/fakes/                               # in-memory fakes of outgoing ports
 └── shared/{errors,types,utils}/              # no business meaning
 ```
 

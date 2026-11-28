@@ -130,10 +130,10 @@ Given('the user profile has:', (table: DataTable) => {
 
 ## Step Reuse Across Features
 
-Place shared steps in `test/e2e/step_definitions/shared/`:
+Place shared steps in `tests/e2e/step_definitions/shared/`:
 
 ```typescript
-// test/e2e/step_definitions/shared/navigation.steps.ts
+// tests/e2e/step_definitions/shared/navigation.steps.ts
 import { Given } from '@badeball/cypress-cucumber-preprocessor'
 
 Given('the user navigates to {string}', (path: string) => {

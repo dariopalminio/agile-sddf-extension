@@ -15,7 +15,7 @@ Rules:
 - Group related features in a subfolder: `features/checkout/` not loose files
 
 ```
-test/e2e/features/
+tests/e2e/features/
   auth/
     login.feature              ✓
     login-social.feature       ✓
@@ -44,10 +44,10 @@ Rules:
 - Use `.cy.ts` extension for Cypress specs (also accepts `.spec.ts`)
 - Use **kebab-case** for file names
 - Name after the **feature or user flow**
-- API specs go in `test/e2e/api/` — they use `cy.request()` and test REST endpoints
+- API specs go in `tests/e2e/api/` — they use `cy.request()` and test REST endpoints
 
 ```
-test/e2e/specs/
+tests/e2e/specs/
   auth/
     login.cy.ts                ✓
     login-social.cy.ts         ✓
@@ -78,7 +78,7 @@ Rules:
 - One steps file per feature file (co-locate or mirror structure)
 
 ```
-test/e2e/step_definitions/
+tests/e2e/step_definitions/
   auth/
     login.steps.ts             ✓
   checkout/
@@ -133,7 +133,7 @@ Rules:
 
 ## Cypress Fixtures
 
-Cypress fixtures are JSON (or other static) files stored in `test/e2e/fixtures/`:
+Cypress fixtures are JSON (or other static) files stored in `tests/e2e/fixtures/`:
 
 | File name pattern | Example |
 |-------------------|---------|
@@ -143,7 +143,7 @@ Cypress fixtures are JSON (or other static) files stored in `test/e2e/fixtures/`
 
 Rules:
 - Use **kebab-case** for all fixture files
-- Group by domain in subfolders: `test/e2e/fixtures/auth/`, `test/e2e/fixtures/catalog/`
+- Group by domain in subfolders: `tests/e2e/fixtures/auth/`, `tests/e2e/fixtures/catalog/`
 - Load in tests or hooks: `cy.fixture('catalog/products.json')` or `{ fixture: 'auth/user.json' }` in `cy.intercept()`
 
 ```typescript
@@ -172,12 +172,12 @@ Rules:
 - No Cypress `cy.*` dependencies in `utils/` — keep them framework-agnostic where possible
 
 ```typescript
-// test/e2e/utils/user-builder.ts
+// tests/e2e/utils/user-builder.ts
 export function buildUser(overrides = {}) { ... }     ✓
 export function randomEmail() { ... }                  ✓
 
-// test/e2e/utils/helpers.ts  ✗  (too generic)
-// test/e2e/utils/UserBuilder.ts  ✗  (PascalCase for non-class file)
+// tests/e2e/utils/helpers.ts  ✗  (too generic)
+// tests/e2e/utils/UserBuilder.ts  ✗  (PascalCase for non-class file)
 ```
 
 ---
@@ -192,7 +192,7 @@ export function randomEmail() { ... }                  ✓
 
 Rules:
 - Use **kebab-case** for all test data files
-- Group by type in subfolders: `test/e2e/fixtures/images/`, `test/e2e/fixtures/auth/`
+- Group by type in subfolders: `tests/e2e/fixtures/images/`, `tests/e2e/fixtures/auth/`
 
 ---
 
@@ -203,13 +203,13 @@ Rules:
 | `cy.<domain><Action>()` | `cy.loginAs()`, `cy.seedOrders()` |
 
 Rules:
-- Declared in `test/e2e/support/commands.ts`
-- Types declared in `test/e2e/support/index.d.ts`
+- Declared in `tests/e2e/support/commands.ts`
+- Types declared in `tests/e2e/support/index.d.ts`
 - Use camelCase for command names
 - Prefix with domain when commands are domain-specific
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 Cypress.Commands.add('loginAs', (role: 'admin' | 'user') => {
   cy.request('POST', '/api/auth/login', { ...credentials[role] })
     .then((res) => cy.setCookie('auth_token', res.body.token));
@@ -227,7 +227,7 @@ Cypress.Commands.add('loginAs', (role: 'admin' | 'user') => {
 | Cypress spec | `feature-name.cy.ts` | — |
 | Page Object | `LoginPage.ts` | `class LoginPage` (static selectors) |
 | Component PO | `NavBar.ts` | `class NavBar` |
-| Fixture (JSON) | `test/e2e/fixtures/entity.json` | — |
+| Fixture (JSON) | `tests/e2e/fixtures/entity.json` | — |
 | Utility helper | `date-helpers.ts` | named exports |
 | Data builder | `user-builder.ts` | named exports |
 | Custom command | declared in `commands.ts` | `cy.commandName()` |

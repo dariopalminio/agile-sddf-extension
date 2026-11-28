@@ -1,5 +1,16 @@
 # Cucumber Setup
 
+## Contents
+
+- [Required Packages](#required-packages)
+- [tsconfig.json](#tsconfigjson)
+- [cucumber.js — Minimal Config](#cucumberjs--minimal-config)
+- [E2E Static Checks](#e2e-static-checks)
+- [package.json Scripts](#packagejson-scripts)
+- [tests/e2e/utils/config.ts](#testse2eutilsconfigts)
+- [First Run](#first-run)
+- [Quick Reference](#quick-reference)
+
 ## Required Packages
 
 ```bash
@@ -39,13 +50,13 @@ npx playwright install chromium
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@pages/*":   ["test/e2e/pages/*"],
-      "@utils/*":   ["test/e2e/utils/*"],
-      "@support/*": ["test/e2e/support/*"]
+      "@pages/*":   ["tests/e2e/pages/*"],
+      "@utils/*":   ["tests/e2e/utils/*"],
+      "@support/*": ["tests/e2e/support/*"]
     }
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "test/e2e/reports"]
+  "exclude": ["node_modules", "dist", "tests/e2e/reports"]
 }
 ```
 
@@ -73,7 +84,7 @@ The tsconfig.json file following is configured for a project that uses modern ES
     "esm": true,
     "experimentalSpecifierResolution": "node"
   },
-  "include": ["src", "test/e2e"]
+  "include": ["src", "tests/e2e"]
 }
 ```
 
@@ -85,14 +96,15 @@ The tsconfig.json file following is configured for a project that uses modern ES
 // cucumber.js (project root)
 module.exports = {
   default: {
-    require:       ['test/e2e/support/hooks.ts', 'test/e2e/step_definitions/**/*.ts'],
+    require:       ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
     requireModule: ['ts-node/register'],
     format: [
       'progress',
-      'html:test/e2e/reports/cucumber-report.html',
+      'html:tests/e2e/reports/cucumber-report.html',
     ],
-    paths:        ['test/e2e/features/**/*.feature'],
+    paths:        ['tests/e2e/features/**/*.feature'],
     publishQuiet: true,
+    tags: 'not @manual',
   },
 };
 ```
@@ -126,9 +138,10 @@ The cucumber.cjs file following is configured for a project that uses modern ES 
 // so that ts-node/esm picks up tsconfig.cucumber.json instead of tsconfig.json.
 // The npm scripts set this via cross-env.
 const common = {
-  import: ['test/e2e/support/hooks.ts', 'test/e2e/step_definitions/**/*.ts'],
+  import: ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
   loader: ['ts-node/esm'],
   publishQuiet: true,
+  tags: 'not @manual',
 };
 
 module.exports = {
@@ -136,69 +149,69 @@ module.exports = {
   // ── Default: run all scenarios except @wip ──────────────────────────────
   default: {
     ...common,
-    paths: ['test/e2e/features/**/*.feature'],
-    tags: 'not @wip',
+    paths: ['tests/e2e/features/**/*.feature'],
+    tags: 'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/cucumber-report.html',
-      'json:test/e2e/reports/cucumber-report.json',
+      'html:tests/e2e/reports/cucumber-report.html',
+      'json:tests/e2e/reports/cucumber-report.json',
     ],
   },
 
   // ── Smoke: fast sanity check — @smoke tagged scenarios only ─────────────
   smoke: {
     ...common,
-    paths: ['test/e2e/features/**/*.feature'],
-    tags: '@smoke and not @wip',
+    paths: ['tests/e2e/features/**/*.feature'],
+    tags: '@smoke and not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/smoke-report.html',
-      'json:test/e2e/reports/smoke-report.json',
+      'html:tests/e2e/reports/smoke-report.html',
+      'json:tests/e2e/reports/smoke-report.json',
     ],
   },
 
   // ── Sanity: smoke + variants/state — @smoke or @sanity ─────────────────────
   sanity: {
     ...common,
-    paths: ['test/e2e/features/**/*.feature'],
-    tags: '(@smoke or @sanity) and not @wip',
+    paths: ['tests/e2e/features/**/*.feature'],
+    tags: '((@smoke or @sanity) and not @wip) and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/sanity-report.html',
-      'json:test/e2e/reports/sanity-report.json',
+      'html:tests/e2e/reports/sanity-report.html',
+      'json:tests/e2e/reports/sanity-report.json',
     ],
   },
 
   // ── Regression: complete regression — all non-wip scenarios ───────────────────
   regression: {
     ...common,
-    paths: ['test/e2e/features/**/*.feature'],
-    tags: 'not @wip',
+    paths: ['tests/e2e/features/**/*.feature'],
+    tags: 'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/regression-report.html',
-      'json:test/e2e/reports/regression-report.json',
+      'html:tests/e2e/reports/regression-report.html',
+      'json:tests/e2e/reports/regression-report.json',
     ],
   },
 
   // ── CI: all non-wip with JUnit XML for GitHub Actions ───────────────────
   ci: {
     ...common,
-    paths: ['test/e2e/features/**/*.feature'],
-    tags: 'not @wip',
+    paths: ['tests/e2e/features/**/*.feature'],
+    tags: 'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/cucumber-report.html',
-      'json:test/e2e/reports/cucumber-report.json',
-      'junit:test/e2e/reports/junit-report.xml',
+      'html:tests/e2e/reports/cucumber-report.html',
+      'json:tests/e2e/reports/cucumber-report.json',
+      'junit:tests/e2e/reports/junit-report.xml',
     ],
   },
 
   single: {
     ...common,
-    paths: [],                         // vacío para no interferir
-    // sin paths fijos, se usará el argumento de CLI
-    format: ['progress'],             // opcional, puedes personalizar
+    paths: [],                         // empty so CLI paths select the feature
+    // No fixed paths; use the CLI argument
+    format: ['progress'],             // optional; customize as needed
   },
 
 };
@@ -206,11 +219,20 @@ module.exports = {
 ```
 ---
 
+## E2E Static Checks
+
+Keep an E2E-specific TypeScript configuration, such as `tsconfig.cucumber.json`, covering
+`tests/e2e/**/*.ts` with `noEmit: true` and the suite's existing module settings. Use the
+project's existing ESLint rules for the same suite. Run `npm run typecheck:e2e` and
+`npm run lint:e2e` before Cucumber discovery and execution; missing tools or config are blockers.
+
 ## package.json Scripts
 
 ```json
 {
   "scripts": {
+    "typecheck:e2e": "tsc --noEmit --project tsconfig.cucumber.json",
+    "lint:e2e": "eslint tests/e2e",
     "test":            "cucumber-js",
     "test:smoke":      "cucumber-js --profile smoke",
     "test:regression": "cucumber-js --profile regression",
@@ -233,19 +255,20 @@ The package.json scripts following are configured for a project that uses modern
     "test:e2e:regression": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile regression",
     "test:e2e:headed": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json HEADLESS=false cucumber-js --config cucumber.cjs",
     "test:e2e:debug": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json HEADLESS=false SLOWMO=500 cucumber-js --config cucumber.cjs",
-    "lint:e2e": "eslint test/e2e",
-    "typecheck:e2e": "tsc --noEmit --project tsconfig.cucumber.json && echo \"Typecheck passed\""
+    "lint:e2e": "eslint tests/e2e",
+    "typecheck:e2e": "tsc --noEmit --project tsconfig.cucumber.json"
+  }
 }
 ```
 
 ---
 
-## test/e2e/utils/config.ts
+## tests/e2e/utils/config.ts
 
 Centralize all environment configuration here. Never hardcode URLs or credentials in steps.
 
 ```typescript
-// test/e2e/utils/config.ts
+// tests/e2e/utils/config.ts
 export const config = {
   baseUrl:  process.env.BASE_URL  || 'http://localhost:3000',
   headless: process.env.HEADLESS  !== 'false',
@@ -265,6 +288,10 @@ npm install
 # 2. Install Playwright browsers
 npx playwright install chromium
 
+# Verify the E2E code before discovery and execution
+npm run typecheck:e2e
+npm run lint:e2e
+
 # 3. Run all tests
 npm test
 
@@ -272,16 +299,16 @@ npm test
 npm run test:smoke
 
 # 5. Run a single feature file
-npx cucumber-js test/e2e/features/auth/login.feature
+npx cucumber-js tests/e2e/features/auth/login.feature
 
 # 6. Run by ad-hoc tag
-npx cucumber-js --tags "@login and not @wip"
+npx cucumber-js --tags "@login and not @wip and not @manual"
 
 # 7. Run headed (visible browser) for debugging
 npm run test:headed
 
 # 8. Run a single feature file with Cucumber and pnpm, using cucumber.cjs — Big Config example
-pnpm exec cucumber-js --profile single test/e2e/features/auth/login.feature
+pnpm exec cucumber-js --profile single tests/e2e/features/auth/login.feature
 
 # 9. Run smoke tests only with pnpm
 pnpm run test:smoke
@@ -297,6 +324,6 @@ pnpm run test:smoke
 | `npm test` | Run default profile |
 | `npm run test:smoke` | Run `@smoke` tagged scenarios |
 | `npm run test:regression` | Run `@regression` (excluding `@wip`) |
-| `npx cucumber-js --tags "@tag"` | Ad-hoc tag filter |
-| `npx cucumber-js test/e2e/features/auth/login.feature` | Single feature file |
+| `npx cucumber-js --tags "@tag and not @manual"` | Ad-hoc tag filter |
+| `npx cucumber-js tests/e2e/features/auth/login.feature` | Single feature file |
 | `HEADLESS=false npm test` | Visible browser |

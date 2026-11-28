@@ -90,7 +90,7 @@ my-project/
 ├── cypress.config.ts                     ← specPattern, supportFile, setupNodeEvents
 ├── .cypress-cucumber-preprocessorrc.json ← stepDefinitions, filterSpecs, omitFiltered
 ├── tsconfig.json
-└── test/
+└── tests/
     └── e2e/
         ├── features/auth/login.feature
         ├── step_definitions/auth/login.steps.ts   ← mirrors features/
@@ -102,7 +102,7 @@ my-project/
 ```
 
 ```typescript
-// test/e2e/pages/auth/LoginPage.ts — static selectors only, no cy.* and no assertions
+// tests/e2e/pages/auth/LoginPage.ts — static selectors only, no cy.* and no assertions
 export class LoginPage {
   static readonly url           = '/login';
   static readonly emailInput    = "[data-testid='email-input']";
@@ -112,7 +112,7 @@ export class LoginPage {
 ```
 
 ```typescript
-// test/e2e/step_definitions/auth/login.steps.ts
+// tests/e2e/step_definitions/auth/login.steps.ts
 import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { LoginPage } from '@pages/auth/LoginPage';
 import { config } from '@utils/config';
@@ -158,7 +158,7 @@ pnpm test:e2e:regression     # npm run test:e2e:regression
 ```
 
 ```bash
-npx eslint test/e2e                   # E2E-CY-01 … E2E-CY-13, E2E-CY-21, E2E-CY-22 — ids appear as message prefixes
+npx eslint tests/e2e                   # E2E-CY-01 … E2E-CY-13, E2E-CY-21, E2E-CY-22 — ids appear as message prefixes
 
 # self-defined checks — each prints its rule id followed by the breach; nothing printed = pass
 fail=0
@@ -169,8 +169,8 @@ chk E2E-CY-17 "$(grep -q 'filterSpecs' .cypress-cucumber-preprocessorrc.json || 
 # the three run-level scripts exist (E2E-CY-19) and their tag expressions are cumulative (E2E-CY-20)
 chk E2E-CY-19 "$(node -e "const s=require('./package.json').scripts||{};['smoke','sanity','regression'].forEach(k=>{if(!s['test:e2e:'+k])console.log('missing test:e2e:'+k)})")"
 chk E2E-CY-20 "$(node -e "const s=require('./package.json').scripts||{},w={smoke:['@smoke'],sanity:['@smoke','@sanity'],regression:['@smoke','@sanity','@regression']};for(const[k,t]of Object.entries(w)){const v=s['test:e2e:'+k]||'';t.forEach(x=>{if(!v.includes(x))console.log('test:e2e:'+k+' must include '+x)})}")"
-chk E2E-CY-23 "$(git check-ignore -q test/e2e/reports || echo 'test/e2e/reports is not git-ignored')"
-chk E2E-CY-25 "$(grep -L '@smoke' test/e2e/features/**/*.feature)"
+chk E2E-CY-23 "$(git check-ignore -q tests/e2e/reports || echo 'test/e2e/reports is not git-ignored')"
+chk E2E-CY-25 "$(grep -L '@smoke' tests/e2e/features/**/*.feature)"
 exit $fail
 ```
 

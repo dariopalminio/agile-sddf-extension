@@ -100,7 +100,7 @@ my-app/
 ├── vitest.setup.ts                     ← jest-dom/vitest + configure()
 ├── eslint.config.mjs
 └── src/
-    ├── test/test-utils.tsx             ← render wrapped in the app providers
+    ├── tests/test-utils.tsx             ← render wrapped in the app providers
     └── components/Button/
         ├── Button.tsx
         ├── Button.test.tsx             ← behaviour, co-located

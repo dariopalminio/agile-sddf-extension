@@ -1,8 +1,28 @@
 # Tags & Profiles
 
+## Contents
+
+- [Tags in Feature Files](#tags-in-feature-files)
+- [Regression Execution Strategy](#regression-execution-strategy)
+- [Tag Expressions](#tag-expressions)
+- [🏷️ Tags by scenario type](#-tags-by-scenario-type)
+- [Tags by Regression Types (Run level Tags)](#tags-by-regression-types-run-level-tags)
+- [Regression Scope](#regression-scope)
+- [cucumber.js — Multi-Profile Configuration](#cucumberjs--multi-profile-configuration)
+- [Running Profiles](#running-profiles)
+- [Parallel Execution](#parallel-execution)
+- [Quick Reference](#quick-reference)
+
 Controlling which scenarios run and how, using Cucumber tags and `cucumber.js` profiles.
 
 ---
+
+Use `@manual` on manual scenarios in mixed feature files, keeping their documentation and tester
+checklist next to automated scenarios. Every automated filter, including CLI overrides, must
+include `not @manual`. Preserve existing exclusions and parenthesize `or` groups. For the
+optional pending hook and runner behavior, see [manual scenarios](hooks-and-world.md#manual-scenarios).
+Run `npm run typecheck:e2e` and `npm run lint:e2e` before scenario verification in the owning
+app or required multi-app workspace package.
 
 ## Tags in Feature Files
 
@@ -33,6 +53,7 @@ Feature: Checkout Flow
 |----------|------|---------|
 | Domain | `@auth`, `@checkout`, `@catalog`, `@profile`, `@orders` | What area the test covers |
 | Run level | `@smoke`, `@regression` | When the test should run (see strategy below) |
+| Automation | `@manual` | Descriptive checks performed by a tester; excluded from automation |
 | Status | `@wip`, `@flaky`, `@skip` | Development/stability state |
 | Scenario type | `@happy`, `@negative`, `@edge` | Nature of the test case |
 
@@ -54,9 +75,9 @@ Three layered levels with **cumulative inclusion** — each level includes all s
 **Inclusion rule:**
 
 ```
-test:e2e:smoke       →  @smoke and not @wip                (fast gate, every deploy)
-test:e2e:sanity      →  (@smoke or @sanity) and not @wip   (includes smoke)
-test:e2e:regression  →  not @wip                           (includes smoke and sanity)
+test:e2e:smoke -> @smoke and not @wip and not @manual
+test:e2e:sanity -> (@smoke or @sanity) and not @wip and not @manual
+test:e2e:regression -> (@smoke or @sanity or @regression) and not @wip and not @manual
 ```
 
 **Tagging rule:** every spec file must have at least `@smoke` scenarios. Add `@sanity` and `@regression` for broader coverage.
@@ -141,7 +162,7 @@ The following table indicates, for each type of regression execution (`@smoke`, 
 // cucumber.cjs (use .cjs when package.json has "type": "module")
 // Uses --loader ts-node/esm for ESM-native TypeScript support
 const common = {
-  import:       ['test/e2e/support/hooks.ts', 'test/e2e/step_definitions/**/*.ts'],
+  import:       ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
   loader:       ['ts-node/esm'],
   publishQuiet: true,
 };
@@ -150,61 +171,61 @@ module.exports = {
   // Default — runs everything except @wip
   default: {
     ...common,
-    paths:  ['test/e2e/features/**/*.feature'],
-    tags:   'not @wip',
+    paths:  ['tests/e2e/features/**/*.feature'],
+    tags:   'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/cucumber-report.html',
-      'json:test/e2e/reports/cucumber-report.json',
+      'html:tests/e2e/reports/cucumber-report.html',
+      'json:tests/e2e/reports/cucumber-report.json',
     ],
   },
 
   // Smoke — fast happy-path gate, runs on every deploy
   smoke: {
     ...common,
-    paths:  ['test/e2e/features/**/*.feature'],
-    tags:   '@smoke and not @wip',
+    paths:  ['tests/e2e/features/**/*.feature'],
+    tags:   '@smoke and not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/smoke-report.html',
-      'json:test/e2e/reports/smoke-report.json',
+      'html:tests/e2e/reports/smoke-report.html',
+      'json:tests/e2e/reports/smoke-report.json',
     ],
   },
 
   // Sanity — smoke + variants/state/interaction (@smoke or @sanity)
   sanity: {
     ...common,
-    paths:  ['test/e2e/features/**/*.feature'],
-    tags:   '(@smoke or @sanity) and not @wip',
+    paths:  ['tests/e2e/features/**/*.feature'],
+    tags:   '((@smoke or @sanity) and not @wip) and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/sanity-report.html',
-      'json:test/e2e/reports/sanity-report.json',
+      'html:tests/e2e/reports/sanity-report.html',
+      'json:tests/e2e/reports/sanity-report.json',
     ],
   },
 
   // Regression — complete regression, all non-wip scenarios
   regression: {
     ...common,
-    paths:  ['test/e2e/features/**/*.feature'],
-    tags:   'not @wip',
+    paths:  ['tests/e2e/features/**/*.feature'],
+    tags:   'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/regression-report.html',
-      'json:test/e2e/reports/regression-report.json',
+      'html:tests/e2e/reports/regression-report.html',
+      'json:tests/e2e/reports/regression-report.json',
     ],
   },
 
   // CI — all non-wip with JUnit XML for GitHub Actions
   ci: {
     ...common,
-    paths:  ['test/e2e/features/**/*.feature'],
-    tags:   'not @wip',
+    paths:  ['tests/e2e/features/**/*.feature'],
+    tags:   'not @wip and not @manual',
     format: [
       'progress',
-      'html:test/e2e/reports/cucumber-report.html',
-      'json:test/e2e/reports/cucumber-report.json',
-      'junit:test/e2e/reports/junit-report.xml',
+      'html:tests/e2e/reports/cucumber-report.html',
+      'json:tests/e2e/reports/cucumber-report.json',
+      'junit:tests/e2e/reports/junit-report.xml',
     ],
   },
 };
@@ -215,6 +236,10 @@ module.exports = {
 ## Running Profiles
 
 ```bash
+# Static verification before scenario execution
+npm run typecheck:e2e
+npm run lint:e2e
+
 # Happy-path gate — runs on every deploy (~2–3 scenarios per spec)
 pnpm test:e2e:smoke
 
@@ -228,7 +253,7 @@ pnpm test:e2e:regression
 pnpm test:e2e
 
 # Ad-hoc tag filter from CLI
-npx cucumber-js --tags "@button and not @wip"
+npx cucumber-js --tags "@button and not @wip and not @manual"
 
 # Run against a different environment
 BASE_URL=https://staging.example.com pnpm test:bdd:smoke
@@ -276,13 +301,13 @@ npx cucumber-js --parallel 4
 
 | Goal | Config / Command |
 |------|-----------------|
-| Happy-path gate | `pnpm test:e2e:smoke` — `@smoke and not @wip` |
-| Sanity regression | `pnpm test:e2e:sanity` — `(@smoke or @sanity) and not @wip` |
-| Full regression | `pnpm test:e2e:regression` — `not @wip` |
+| Happy-path gate | `pnpm test:e2e:smoke` — `@smoke and not @wip and not @manual` |
+| Sanity regression | `pnpm test:e2e:sanity` — `((@smoke or @sanity) and not @wip) and not @manual` |
+| Full regression | `pnpm test:e2e:regression` — `not @wip and not @manual` |
 | Run a profile | `npx cucumber-js --profile <name>` |
-| Filter by tag (CLI) | `npx cucumber-js --tags "@button and not @wip"` |
-| Exclude a tag | `tags: 'not @wip'` |
-| Combine tags (AND) | `tags: '@sanity and @auth'` |
-| Combine tags (OR) | `tags: '(@smoke or @sanity) and not @wip'` |
+| Filter by tag (CLI) | `npx cucumber-js --tags "@button and not @wip and not @manual"` |
+| Exclude a tag | `tags: 'not @wip and not @manual'` |
+| Combine tags (AND) | `tags: '@sanity and @auth and not @manual'` |
+| Combine tags (OR) | `tags: '((@smoke or @sanity) and not @wip) and not @manual'` |
 | Parallel workers | `parallel: 4` in profile or `--parallel 4` CLI |
 | Override base URL | `BASE_URL=https://staging.example.com pnpm test:e2e:smoke` |

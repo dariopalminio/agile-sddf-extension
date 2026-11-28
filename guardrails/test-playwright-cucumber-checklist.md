@@ -89,7 +89,7 @@ greppable in the ESLint output. The full config is in *How to run the validation
 │                                       (or .js / .mjs — must match package.json "type")
 ├── tsconfig.json
 ├── tsconfig.cucumber.json            ← optional ESM/CJS override for ts-node
-└── test/
+└── tests/
     └── e2e/
         ├── features/auth/login.feature
         ├── step_definitions/auth/login.steps.ts   ← mirrors features/
@@ -101,7 +101,7 @@ greppable in the ESLint output. The full config is in *How to run the validation
 ```
 
 ```typescript
-// test/e2e/step_definitions/auth/login.steps.ts
+// tests/e2e/step_definitions/auth/login.steps.ts
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';        // never `test` from this package
 import { PlaywrightWorld } from '@support/world';
@@ -124,7 +124,7 @@ Then('the user should be redirected to the dashboard', async function (this: Pla
 ```
 
 ```typescript
-// test/e2e/support/hooks.ts — teardown must never leak a browser process
+// tests/e2e/support/hooks.ts — teardown must never leak a browser process
 After(async function (this: PlaywrightWorld, scenario) {
   try {
     if (scenario.result?.status === Status.FAILED) {
@@ -155,7 +155,7 @@ pnpm test:e2e:regression     # npm run test:e2e:regression
 ```
 
 ```bash
-npx eslint test/e2e                              # E2E-PW-01, E2E-PW-03 … E2E-PW-09, E2E-PW-13, E2E-PW-14 — ids appear as message prefixes
+npx eslint tests/e2e                              # E2E-PW-01, E2E-PW-03 … E2E-PW-09, E2E-PW-13, E2E-PW-14 — ids appear as message prefixes
 
 # self-defined checks — each prints its rule id followed by the breach; nothing printed = pass
 fail=0
@@ -163,8 +163,8 @@ chk()  { [ -z "$2" ] || { printf 'FAIL %s\n%s\n' "$1" "$2"; fail=1; }; }
 warn() { [ -z "$2" ] || printf 'WARN %s\n%s\n' "$1" "$2"; }
 chk  E2E-PW-02 "$(npx tsc --noEmit -p tsconfig.json 2>&1 | grep -E 'error TS')"
 chk  E2E-PW-12 "$(npx cucumber-js --dry-run 2>&1 | grep -iE 'undefined|ambiguous')"
-chk  E2E-PW-10 "$(grep -A15 'After(' test/e2e/support/hooks.ts | grep -q 'finally' || echo 'After hook has no finally block')"
-warn E2E-PW-11 "$(grep -A15 'After(' test/e2e/support/hooks.ts | grep -q 'this.attach' || echo 'After hook attaches no screenshot')"
+chk  E2E-PW-10 "$(grep -A15 'After(' tests/e2e/support/hooks.ts | grep -q 'finally' || echo 'After hook has no finally block')"
+warn E2E-PW-11 "$(grep -A15 'After(' tests/e2e/support/hooks.ts | grep -q 'this.attach' || echo 'After hook attaches no screenshot')"
 # resolve the config file first, whatever its extension (E2E-PW-15)
 CFG=$(ls cucumber.js cucumber.cjs cucumber.mjs 2>/dev/null | head -1)
 chk  E2E-PW-15 "$([ -n "$CFG" ] || echo 'no Cucumber config at package root')"
@@ -174,8 +174,8 @@ chk  E2E-PW-16 "$(grep -L 'publishQuiet' "$CFG")"
 chk  E2E-PW-17 "$(grep -q 'not @wip' "$CFG" || echo "$CFG excludes no @wip scenarios")"
 chk  E2E-PW-18 "$(node -e "const s=require('./package.json').scripts||{};['smoke','sanity','regression'].forEach(p=>{if(!(s['test:e2e:'+p]||'').includes('--profile '+p))console.log('test:e2e:'+p+' missing or not selecting --profile '+p)})")"
 chk  E2E-PW-19 "$(grep -A4 'sanity:' "$CFG" | grep -q '@smoke or @sanity' || echo 'sanity profile is not cumulative')"
-chk  E2E-PW-21 "$(git check-ignore -q test/e2e/reports || echo 'test/e2e/reports is not git-ignored')"
-chk  E2E-PW-23 "$(grep -L '@smoke' test/e2e/features/**/*.feature)"
+chk  E2E-PW-21 "$(git check-ignore -q tests/e2e/reports || echo 'test/e2e/reports is not git-ignored')"
+chk  E2E-PW-23 "$(grep -L '@smoke' tests/e2e/features/**/*.feature)"
 exit $fail
 ```
 

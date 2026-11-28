@@ -37,18 +37,36 @@ npm install --save-dev cypress typescript
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@pages/*":    ["test/e2e/pages/*"],
-      "@utils/*":    ["test/e2e/utils/*"],
-      "@support/*":  ["test/e2e/support/*"],
-      "@fixtures/*": ["test/e2e/fixtures/*"]
+      "@pages/*":    ["tests/e2e/pages/*"],
+      "@utils/*":    ["tests/e2e/utils/*"],
+      "@support/*":  ["tests/e2e/support/*"],
+      "@fixtures/*": ["tests/e2e/fixtures/*"]
     },
     "types": ["cypress"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
-  "exclude": ["node_modules", "dist", "test/e2e/reports", "test/e2e/cucumber-json"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
+  "exclude": ["node_modules", "dist", "tests/e2e/reports", "tests/e2e/cucumber-json"]
 }
 ```
+
+---
+
+## E2E Static Checks
+
+Add `tsconfig.e2e.json` using the existing TypeScript setup:
+
+```json
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["tests/e2e/**/*.ts", "cypress.config.ts"]
+}
+```
+
+Use the project's existing ESLint configuration for `tests/e2e/`. Run `npm run typecheck:e2e`
+and `npm run lint:e2e` before scenario execution, and report missing tooling as a blocker.
+For a required multi-app workspace package, use its package-local source paths and configuration.
 
 ---
 
@@ -63,12 +81,12 @@ import createEsbuildPlugin from '@bahmutov/cypress-esbuild-preprocessor'
 export default defineConfig({
   e2e: {
     baseUrl:     process.env.VITE_APP_TO_TEST_URI ?? 'http://localhost:5173',
-    specPattern: "test/e2e/features/**/*.feature",
-    supportFile: "test/e2e/support/e2e.ts",
-    screenshotsFolder: "test/e2e/screenshots",
-    videosFolder: "test/e2e/videos",
+    specPattern: "tests/e2e/features/**/*.feature",
+    supportFile: "tests/e2e/support/e2e.ts",
+    screenshotsFolder: "tests/e2e/screenshots",
+    videosFolder: "tests/e2e/videos",
     env: {
-      tags: '@regression',
+      tags: 'not @manual',
     },
     async setupNodeEvents(on, config) {
       await addCucumberPreprocessorPlugin(on, config)
@@ -97,9 +115,9 @@ The preprocessor auto-discovers step definition files — no explicit registrati
 ```json
 {
   "stepDefinitions": [
-      "test/e2e/features/[filepath]/**/*.{js,ts}",
-      "test/e2e/features/[filepath].{js,ts}",
-      "test/e2e/step_definitions/**/*.{js,ts}"
+      "tests/e2e/features/[filepath]/**/*.{js,ts}",
+      "tests/e2e/features/[filepath].{js,ts}",
+      "tests/e2e/step_definitions/**/*.{js,ts}"
   ],
   "filterSpecs": true,
   "omitFiltered": true
@@ -112,7 +130,7 @@ Or inline in `package.json`:
 {
   "cypress-cucumber-preprocessor": {
     "stepDefinitions": [
-      "test/e2e/step_definitions/**/*.{js,ts}"
+      "tests/e2e/step_definitions/**/*.{js,ts}"
     ],
     "filterSpecs": true,
     "omitFiltered": true
@@ -127,24 +145,24 @@ Or inline in `package.json`:
 
 ---
 
-## test/e2e/support/e2e.ts
+## tests/e2e/support/e2e.ts
 
 Cypress support entry point — import commands and hooks here:
 
 ```typescript
-// test/e2e/support/e2e.ts
+// tests/e2e/support/e2e.ts
 import './commands'
 import './hooks'
 ```
 
 ---
 
-## test/e2e/utils/config.ts
+## tests/e2e/utils/config.ts
 
 Centralize all environment configuration here. Never hardcode URLs or credentials in step files.
 
 ```typescript
-// test/e2e/utils/config.ts
+// tests/e2e/utils/config.ts
 export const config = {
   baseUrl:          Cypress.env('VITE_APP_TO_TEST_URI') ?? 'http://localhost:5173',
   environment:      Cypress.env('VITE_ENV') ?? 'dev',
@@ -161,11 +179,13 @@ export const config = {
 ```json
 {
   "scripts": {
+    "typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json",
+    "lint:e2e": "eslint tests/e2e",
     "test:e2e": "cypress run",
     "test:e2e:open": "cypress open",
-    "test:e2e:smoke": "cypress run --env tags='@smoke'",
-    "test:e2e:sanity": "cypress run --env tags='@smoke or @sanity'",
-    "test:e2e:regression": "cypress run --env tags='@smoke or @sanity or @regression'",
+    "test:e2e:smoke": "cypress run --env tags='@smoke and not @manual'",
+    "test:e2e:sanity": "cypress run --env tags='(@smoke or @sanity) and not @manual'",
+    "test:e2e:regression": "cypress run --env tags='(@smoke or @sanity or @regression) and not @manual'",
     "test:e2e:report": "node cucumber-html-report.js"
   }
 }
@@ -185,6 +205,10 @@ npx cypress install
 # 3. Start the app (Terminal 1)
 npm run dev
 
+# Verify the E2E code before running scenarios (Terminal 2)
+npm run typecheck:e2e
+npm run lint:e2e
+
 # 4. Run all tests headless (Terminal 2)
 npm run test:e2e
 
@@ -192,10 +216,10 @@ npm run test:e2e
 npm run test:e2e:open
 
 # 6. Run a single feature file
-npx cypress run --spec "test/e2e/features/auth/login.feature"
+npx cypress run --spec "tests/e2e/features/auth/login.feature"
 
 # 7. Run by ad-hoc tag
-npx cypress run --env tags='@smoke and not @wip'
+npx cypress run --env tags='@smoke and not @wip and not @manual'
 
 # 8. Generate HTML report
 npm run test:e2e:report
@@ -212,8 +236,8 @@ npm run test:e2e:report
 | `npm run test:e2e:sanity` | Run `@smoke` and `@sanity` tagged scenarios |
 | `npm run test:e2e:regression` | Run `@smoke`, `@sanity` and `@regression` tagged scenarios |
 | `npm run test:e2e:open` | Open Cypress interactive runner |
-| `npx cypress run --env tags='@auth'` | Ad-hoc tag filter |
-| `npx cypress run --spec "test/e2e/features/auth/login.feature"` | Single feature file |
+| `npx cypress run --env tags='@auth and not @manual'` | Ad-hoc tag filter |
+| `npx cypress run --spec "tests/e2e/features/auth/login.feature"` | Single feature file |
 | `npm run test:e2e:report` | Generate HTML report from JSON output |
 
 ## More references

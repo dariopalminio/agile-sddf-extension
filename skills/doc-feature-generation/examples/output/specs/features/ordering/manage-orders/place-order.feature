@@ -1,6 +1,6 @@
 # Evidence: src/orders/orders.routes.js — POST /orders (router mounted at /orders in src/server.js)
 # Evidence: src/orders/order-service.js — placeOrder(), MAX_ITEMS_PER_ORDER = 20
-# Tests: test/order-service.test.js — "places a pending order", "rejects an order without items" (unit, in-memory repository)
+# Tests: tests/order-service.test.js — "places a pending order", "rejects an order without items" (unit, in-memory repository)
 # Status: Implemented, unverified — covered by 2 tests, analyzed, not run; no test covers the 20-item limit
 @implemented-unverified @api
 Feature: Place an order

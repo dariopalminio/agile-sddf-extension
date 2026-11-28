@@ -13,7 +13,7 @@
 | Purpose | Ordering backend of a small online shop: customers place and follow orders, the warehouse ships paid orders and back-office staff export orders. | `README.md` |
 | Scope analyzed | The whole workspace: one HTTP API (`src/`) with its hourly job and payment handler, plus a back-office CLI (`bin/admin.js`). | `package.json`, `src/server.js` |
 | Actors | Customer, through the signing storefront gateway; support agent (role `support`); warehouse operator (role `warehouse`); back-office operator (CLI); payment provider (message bus); scheduler. | `src/middleware/authenticate.js`, `src/orders/order-service.js`, `src/orders/orders.routes.js`, `bin/admin.js`, `src/payments/payment-events.js`, `src/jobs/expire-unpaid-orders.js` |
-| Excluded from the inventory | The test fixture `test/fixtures/orders.json` and the generated storefront client `src/generated/api-client.js`. | scanner `excluded` |
+| Excluded from the inventory | The test fixture `tests/fixtures/orders.json` and the generated storefront client `src/generated/api-client.js`. | scanner `excluded` |
 
 ## Feature tree
 
@@ -85,7 +85,7 @@ specs/features/
 ## Automation notes
 
 - No step definitions were written: these files document behavior. To execute them, add step definitions and a Cucumber runner; the scanner found no runner configuration in the workspace.
-- Tests were analyzed, not run: `test/order-service.test.js` holds 5 unit cases against the
+- Tests were analyzed, not run: `tests/order-service.test.js` holds 5 unit cases against the
   in-memory repository, with no test doubles. They cover part of placing and cancelling an order and
   the ownership rule. No CI run or test report was reported, so no feature is Confirmed.
 

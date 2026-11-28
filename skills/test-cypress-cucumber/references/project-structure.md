@@ -1,14 +1,56 @@
 # Project Structure
 
-Folder layout for `@badeball/cypress-cucumber-preprocessor` + Cypress projects by complexity level.
+## Contents
 
-All BDD test files live under `test/e2e/` alongside existing app source. `cypress.config.ts` stays at the **project root** (where Cypress looks for it by default). Configure `specPattern` and `supportFile` to point into `test/e2e/`.
+- [Suite ownership](#suite-ownership)
+- [Level 1 — Basic (1–5 feature files, single developer)](#level-1--basic-15-feature-files-single-developer)
+- [Level 2 — Intermediate (5–15 feature files, Page Objects added)](#level-2--intermediate-515-feature-files-page-objects-added)
+- [Level 3 — Advanced (15+ feature files, hooks + config + fixtures)](#level-3--advanced-15-feature-files-hooks--config--fixtures)
+- [Level 4 — Enterprise (50+ feature files, multi-team, CI/CD)](#level-4--enterprise-50-feature-files-multi-team-cicd)
+- [Folder Purpose Reference](#folder-purpose-reference)
+- [cypress.config.ts Root-Level Settings](#cypressconfigts-root-level-settings)
+- [.gitignore](#gitignore)
+- [tsconfig.json Path Aliases](#tsconfigjson-path-aliases)
+- [Decision Guide](#decision-guide)
 
-> **Note — why `test/e2e/` instead of the default convention?**
-> - **Cypress default:** Cypress expects specs in `cypress/e2e/`, with `cypress/support/` (`e2e.ts`, `commands.ts`) and `cypress/fixtures/` at the project root. **This skill does not use that layout** — the paths below are the ones to follow.
-> - **This skill's choice:** centralize everything under a single `test/e2e/` folder and point Cypress there explicitly via `cypress.config.ts` (`specPattern` + `supportFile`). This co-locates E2E/BDD with other test types under one top-level `test/`, keeps the repo root clean, and clearly separates E2E from unit/integration tests.
+## Suite ownership
 
----
+Maintain one E2E suite per app at `<app>/tests/e2e/`. All complexity levels, capabilities, and
+run levels extend that same suite. Consolidate legacy layouts instead of adding another tree.
+Run `scripts/scaffold-bdd.mjs` from the owning app root; the app's `cypress.config.ts` stays beside
+its `package.json`, with discovery and support paths pointing into `tests/e2e/`.
+The scaffolder preserves existing app TypeScript settings and stops if runner configuration or
+legacy E2E trees already exist; update that existing suite instead. Script suggestions are JSON
+on stdout, while progress messages go to stderr.
+
+Create repository-root `tests/e2e/` as a dedicated workspace package only when a concrete flow
+requires multiple apps. Multiple apps or an Enterprise complexity level alone do not justify it.
+Register `tests/e2e` alongside existing workspace entries, preserving those entries. Keep
+`tests/e2e/package.json`, `cypress.config.ts`, and the integration suite's own static-check configuration
+inside that package. Use package-local `features/`, `step_definitions/`, `support/`, and `pages/`
+paths there, rather than adding a nested `tests/e2e/` directory. Keep app-local flows in each app.
+The app scaffolder does not create this integration package; adapt the templates to these local
+paths when the cross-app flow requires it.
+
+For example, an order placed in storefront and approved in admin justifies this layout:
+
+```text
+apps/storefront/tests/e2e/
+apps/admin/tests/e2e/
+tests/e2e/package.json
+tests/e2e/cypress.config.ts
+tests/e2e/features/
+tests/e2e/step_definitions/
+tests/e2e/support/
+```
+
+From the repository root, verify that package with `npm --workspace tests/e2e run typecheck:e2e`
+and `npm --workspace tests/e2e run lint:e2e`, then its `test:e2e:smoke` command. App suites run
+`npm run typecheck:e2e` and `npm run lint:e2e` from their app root. All automated entry points
+exclude `@manual`. If features already have a central source such as `specs/features/`, configure
+discovery to use it rather than duplicating `.feature` files in test directories.
+
+The layouts below are relative to an app root. Runner defaults do not change this convention.
 
 ## Level 1 — Basic (1–5 feature files, single developer)
 
@@ -19,12 +61,12 @@ my-project/
 ├── package.json
 ├── .gitignore
 │
-└── test/
+└── tests/
       └── e2e/
-          ├── features/                 ← Archivos .feature (Gherkin / Cucumber)
+          ├── features/                 ← .feature files (Gherkin / Cucumber)
           │   └── login.feature
           │
-          ├── step_definitions/          ← Archivos de pasos de features
+          ├── step_definitions/          ← Feature step definitions
           │   └── login.steps.ts
           │
           ├── support/
@@ -46,7 +88,7 @@ my-project/
 ├── tsconfig.json
 ├── package.json
 ├── .gitignore
-└── test/
+└── tests/
       └── e2e/
           ├── features/
           │   ├── auth/
@@ -91,7 +133,7 @@ my-project/
 ├── .env.dev
 ├── .env.qa
 ├── .env.prod
-└── test/
+└── tests/
       └── e2e/
           ├── features/
           │   ├── auth/
@@ -143,7 +185,7 @@ my-project/
 ├── .env.dev
 ├── .env.qa
 ├── .env.prod
-└── test/
+└── tests/
     └── e2e/
         ├── features/
         │   ├── auth/
@@ -198,14 +240,14 @@ my-project/
 
 | Folder | Contents | Notes |
 |--------|----------|-------|
-| `test/e2e/features/` | `.feature` files (Gherkin) | Group by domain |
-| `test/e2e/step_definitions/` | TypeScript step files | Mirror `test/e2e/features/` structure |
-| `test/e2e/pages/` | Page Object classes | See `cypress-automation` skill |
-| `test/e2e/support/` | `e2e.ts`, `commands.ts`, `hooks.ts` | Cypress support entry point + lifecycle hooks |
-| `test/e2e/utils/` | Config, helpers | Read from `Cypress.env()`, no `cy.*` in config |
-| `test/e2e/fixtures/` | Static JSON test data | Loaded with `cy.fixture()` |
-| `test/e2e/cucumber-json/` | JSON output from preprocessor | Must be gitignored |
-| `test/e2e/reports/` | Generated HTML/JSON reports | Must be gitignored |
+| `tests/e2e/features/` | `.feature` files (Gherkin) | Group by domain |
+| `tests/e2e/step_definitions/` | TypeScript step files | Mirror `tests/e2e/features/` structure |
+| `tests/e2e/pages/` | Page Object classes | See `cypress-automation` skill |
+| `tests/e2e/support/` | `e2e.ts`, `commands.ts`, `hooks.ts` | Cypress support entry point + lifecycle hooks |
+| `tests/e2e/utils/` | Config, helpers | Read from `Cypress.env()`, no `cy.*` in config |
+| `tests/e2e/fixtures/` | Static JSON test data | Loaded with `cy.fixture()` |
+| `tests/e2e/cucumber-json/` | JSON output from preprocessor | Must be gitignored |
+| `tests/e2e/reports/` | Generated HTML/JSON reports | Must be gitignored |
 
 ---
 
@@ -214,8 +256,9 @@ my-project/
 ```typescript
 export default defineConfig({
   e2e: {
-    specPattern: 'test/e2e/features/**/*.feature',
-    supportFile: 'test/e2e/support/e2e.ts',
+    env: { tags: 'not @manual' },
+    specPattern: 'tests/e2e/features/**/*.feature',
+    supportFile: 'tests/e2e/support/e2e.ts',
     // ...
   },
 })
@@ -229,8 +272,8 @@ export default defineConfig({
 # Cypress runtime output
 e2e/cucumber-json/
 e2e/reports/
-test/e2e/videos/
-test/e2e/screenshots/
+tests/e2e/videos/
+tests/e2e/screenshots/
 
 # Node
 node_modules/
@@ -251,10 +294,10 @@ cypress.env.json
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@pages/*":    ["e2e/pages/*"],
-      "@utils/*":    ["e2e/utils/*"],
-      "@support/*":  ["e2e/support/*"],
-      "@fixtures/*": ["e2e/fixtures/*"]
+      "@pages/*":    ["tests/e2e/pages/*"],
+      "@utils/*":    ["tests/e2e/utils/*"],
+      "@support/*":  ["tests/e2e/support/*"],
+      "@fixtures/*": ["tests/e2e/fixtures/*"]
     }
   }
 }

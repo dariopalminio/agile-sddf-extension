@@ -11,14 +11,14 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@pages/*": ["test/e2e/pages/*"],
-      "@utils/*": ["test/e2e/utils/*"],
-      "@support/*": ["test/e2e/support/*"],
-      "@fixtures/*": ["test/e2e/fixtures/*"]
+      "@pages/*": ["tests/e2e/pages/*"],
+      "@utils/*": ["tests/e2e/utils/*"],
+      "@support/*": ["tests/e2e/support/*"],
+      "@fixtures/*": ["tests/e2e/fixtures/*"]
     },
     "types": ["cypress"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
-  "exclude": ["node_modules", "dist", "reports", "test/e2e/videos", "test/e2e/screenshots"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/e2e/**/*.ts", "**/*.feature", "cypress.config.ts"],
+  "exclude": ["node_modules", "dist", "reports", "tests/e2e/videos", "tests/e2e/screenshots"]
 }

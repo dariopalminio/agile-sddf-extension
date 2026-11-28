@@ -4,6 +4,13 @@ Controlling which scenarios run using Cucumber tags and Cypress tag filtering vi
 
 ---
 
+Use `@manual` on manual scenarios in mixed feature files, keeping their documentation and tester
+checklist next to automated scenarios. Every automated filter, including CLI overrides, must
+include `not @manual`. Preserve existing exclusions and parenthesize `or` groups. For the
+optional pending hook and runner behavior, see [manual scenarios](hooks-and-commands.md#manual-scenarios).
+Run `npm run typecheck:e2e` and `npm run lint:e2e` before scenario verification in the owning
+app or required multi-app workspace package.
+
 ## Tags in Feature Files
 
 Tags are applied with `@` prefix. They cascade from Feature to all its Scenarios.
@@ -33,6 +40,7 @@ Feature: Checkout Flow
 |----------|------|---------|
 | Domain | `@auth`, `@checkout`, `@catalog`, `@profile`, `@orders` | What area the test covers |
 | Run level | `@smoke`, `@sanity`, `@regression` | When the test should run (see strategy below) |
+| Automation | `@manual` | Descriptive checks performed by a tester; excluded from automation |
 | Status | `@wip`, `@flaky`, `@skip` | Development/stability state |
 | Scenario type | `@happy`, `@negative`, `@edge` | Nature of the test case |
 
@@ -53,9 +61,9 @@ Three layered levels with **cumulative inclusion** — each level includes all s
 **Inclusion rule:**
 
 ```
-test:e2e:smoke      →  @smoke                         (fast gate, every deploy)
-test:e2e:sanity     →  (@smoke or @sanity)            (includes smoke)
-test:e2e:regression →  (@smoke or @sanity or @regression) (includes smoke and sanity)
+test:e2e:smoke -> @smoke and not @manual
+test:e2e:sanity -> (@smoke or @sanity) and not @manual
+test:e2e:regression -> (@smoke or @sanity or @regression) and not @manual
 ```
 
 **Tagging rule:** every spec file must have at least `@smoke` scenarios. Add `@sanity` and `@regression` for broader coverage.
@@ -136,15 +144,15 @@ import createBundler from '@bahmutov/cypress-esbuild-preprocessor';
 
 export default defineConfig({
   e2e: {
-    specPattern: 'test/e2e/features/**/*.feature',
+    specPattern: 'tests/e2e/features/**/*.feature',
     async setupNodeEvents(on, config) {
       await addCucumberPreprocessorPlugin(on, config);
       on('file:preprocessor', createBundler({ plugins: [createEsbuildPlugin(config)] }));
       return config; // ALWAYS return config
     },
     env: {
-      // Default tag — override via CLI with --env tags='@smoke'
-      tags: '@regression',
+      // Default tag — override via CLI with --env tags='@smoke and not @manual'
+      tags: 'not @manual',
       filterSpecs: true,   // Skip feature files that don't match tags (performance)
       omitFiltered: true,  // Omit filtered scenarios from report
     },
@@ -174,12 +182,14 @@ export default defineConfig({
 ```json
 {
   "scripts": {
+    "typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json",
+    "lint:e2e": "eslint tests/e2e",
     "test:e2e": "cypress run",
     "test:e2e:open": "cypress open",
-    "test:e2e:smoke": "cypress run --env tags='@smoke'",
-    "test:e2e:sanity": "cypress run --env tags='@smoke or @sanity'",
-    "test:e2e:regression": "cypress run --env tags='@smoke or @sanity or @regression'",
-    "test:e2e:wip": "cypress run --env tags='@wip'",
+    "test:e2e:smoke": "cypress run --env tags='@smoke and not @manual'",
+    "test:e2e:sanity": "cypress run --env tags='(@smoke or @sanity) and not @manual'",
+    "test:e2e:regression": "cypress run --env tags='(@smoke or @sanity or @regression) and not @manual'",
+    "test:e2e:wip": "cypress run --env tags='@wip and not @manual'",
     "test:e2e:headed": "cypress run --headed",
     "test:e2e:report": "node cucumber-html-report.js"
   }
@@ -191,6 +201,10 @@ export default defineConfig({
 ## Running Profiles
 
 ```bash
+# Static verification before scenario execution
+npm run typecheck:e2e
+npm run lint:e2e
+
 # Happy-path gate — runs on every deploy (~2–3 scenarios per spec)
 npm run test:e2e:smoke
 
@@ -201,7 +215,7 @@ npm run test:e2e:sanity
 npm run test:e2e:regression
 
 # Ad-hoc tag filter from CLI
-npx cypress run --env tags='@checkout and not @wip'
+npx cypress run --env tags='@checkout and not @wip and not @manual'
 
 # Run against a different environment
 CYPRESS_BASE_URL=https://staging.example.com npm run test:e2e:smoke
@@ -210,7 +224,7 @@ CYPRESS_BASE_URL=https://staging.example.com npm run test:e2e:smoke
 npm run test:e2e:headed
 
 # Run a single feature file
-npx cypress run --spec="test/e2e/features/checkout.feature"
+npx cypress run --spec="tests/e2e/features/checkout.feature"
 ```
 
 ---
@@ -221,16 +235,16 @@ Cypress passes tag expressions directly to `@badeball/cypress-cucumber-preproces
 
 ```bash
 # AND — must have both tags
-npx cypress run --env tags='@checkout and @smoke'
+npx cypress run --env tags='@checkout and @smoke and not @manual'
 
 # OR — either tag
-npx cypress run --env tags='@smoke or @sanity'
+npx cypress run --env tags='(@smoke or @sanity) and not @manual'
 
 # NOT — exclude a tag
-npx cypress run --env tags='not @wip'
+npx cypress run --env tags='not @wip and not @manual'
 
 # Complex expression
-npx cypress run --env tags='(@smoke or @sanity or @regression) and not @wip'
+npx cypress run --env tags='((@smoke or @sanity or @regression) and not @wip) and not @manual'
 ```
 
 ---
@@ -245,9 +259,9 @@ npx cypress run --record --parallel --ci-build-id $BUILD_ID
 
 # Manual split — two terminals, different tag groups
 # Terminal 1:
-npx cypress run --env tags='@auth'
+npx cypress run --env tags='@auth and not @manual'
 # Terminal 2:
-npx cypress run --env tags='@checkout'
+npx cypress run --env tags='@checkout and not @manual'
 ```
 
 **Parallel gotchas:**
@@ -265,12 +279,12 @@ npx cypress run --env tags='@checkout'
 
 | Goal | Command |
 |------|---------|
-| Happy-path gate | `npm run test:e2e:smoke` — `@smoke` |
-| Sanity regression | `npm run test:e2e:sanity` — `@smoke or @sanity` |
-| Full regression | `npm run test:e2e:regression` — `@smoke or @sanity or @regression` |
-| Filter by tag (CLI) | `npx cypress run --env tags='@checkout and not @wip'` |
-| Exclude a tag | `--env tags='not @wip'` |
-| Combine tags (AND) | `--env tags='@sanity and @auth'` |
-| Combine tags (OR) | `--env tags='@smoke or @sanity'` |
-| Run single feature | `npx cypress run --spec="test/e2e/features/auth.feature"` |
+| Happy-path gate | `npm run test:e2e:smoke` — `@smoke and not @manual` |
+| Sanity regression | `npm run test:e2e:sanity` — `(@smoke or @sanity) and not @manual` |
+| Full regression | `npm run test:e2e:regression` — `(@smoke or @sanity or @regression) and not @manual` |
+| Filter by tag (CLI) | `npx cypress run --env tags='@checkout and not @wip and not @manual'` |
+| Exclude a tag | `--env tags='not @wip and not @manual'` |
+| Combine tags (AND) | `--env tags='@sanity and @auth and not @manual'` |
+| Combine tags (OR) | `--env tags='(@smoke or @sanity) and not @manual'` |
+| Run single feature | `npx cypress run --spec="tests/e2e/features/auth.feature"` |
 | Override base URL | `CYPRESS_BASE_URL=https://staging.example.com npm run test:e2e` |

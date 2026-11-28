@@ -12,7 +12,7 @@ In Cypress + `@badeball/cypress-cucumber-preprocessor`, there is **no World clas
 
 ## Feature Creation Process
 
-> All paths in this section are relative to the test root (`test/e2e/`). See `references/project-structure.md` for the full layout.
+> All paths in this section are relative to the test root (`tests/e2e/`). See `references/project-structure.md` for the full layout.
 
 - **Step 1 – Feature file**
 `features/login.feature`
@@ -63,17 +63,17 @@ export class LoginPage {
 import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 import { LoginPage } from '../../pages/LoginPage';
 
-Given('el usuario está en la página de login', () => {
+Given('the user is on the login page', () => {
   cy.visit(LoginPage.url);
 });
 
-When('el usuario completa el login con credenciales válidas', () => {
+When('the user signs in with valid credentials', () => {
   cy.get(LoginPage.emailInput).type('user@test.com');
   cy.get(LoginPage.passwordInput).type('password123');
   cy.get(LoginPage.submitButton).click();
 });
 
-Then('debería ver el mensaje de bienvenida', () => {
+Then('the welcome message should be visible', () => {
   cy.get(LoginPage.welcomeMessage).should('be.visible');
 });
 ```

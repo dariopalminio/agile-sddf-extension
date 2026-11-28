@@ -151,7 +151,7 @@ npm install --save-dev @testing-library/cypress
 ```
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 import '@testing-library/cypress/add-commands';
 ```
 

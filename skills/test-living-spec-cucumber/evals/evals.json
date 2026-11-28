@@ -7,15 +7,15 @@
       "id": "TC-001",
       "name": "root-feature-with-package-local-automation",
       "type": "happy-path",
-      "description": "The feature lives at the repository root, and the storefront Cucumber profile discovers it and loads package-local automation. Validate the bindings before running the affected scenario.",
+      "description": "The feature lives at the repository root, and the storefront Cucumber profile discovers it and loads the app's single tests/e2e/ suite. No multi-app workspace package is needed for this app-local flow. Validate the bindings before execution.",
       "input": {
-        "context": "Organize a Cucumber living spec for order cancellation in the shopping domain and manage-orders capability. A shopper can cancel a pending order and see the status Canceled. The suite uses @shopping for this domain. The storefront Cucumber.js runner starts in apps/storefront and only owns this capability. The existing npm run test:bdd script uses the living-spec profile. Its ESM step definitions live in apps/storefront/e2e/steps/ and its Playwright Page Objects in apps/storefront/e2e/pages/. The order details page has a Cancel order button and a status field. Show the Gherkin, where the automation belongs, the profile entries for feature and step discovery, and how to check and run the affected scenario. Add and show how to invoke the npm scripts for smoke, sanity, and regression."
+        "context": "Organize a Cucumber living spec for order cancellation in the shopping domain and manage-orders capability. A shopper can cancel a pending order and see the status Canceled. The suite uses @shopping for this domain. The storefront Cucumber.js runner starts in apps/storefront and only owns this capability. The existing npm run test:bdd script uses the living-spec profile. Its ESM step definitions live in apps/storefront/tests/e2e/steps/ and its Playwright Page Objects in apps/storefront/tests/e2e/pages/. The order details page has a Cancel order button and a status field. This flow stays within storefront; no cross-app flow exists. Show the Gherkin, where the automation belongs, the profile entries for feature and step discovery, and how to check and run the affected scenario. Add and show how to invoke the npm scripts for smoke, sanity, and regression."
       },
       "expected": {
         "contains": [
           "specs/features/shopping/manage-orders/cancel-order.feature",
-          "apps/storefront/e2e/steps/",
-          "apps/storefront/e2e/pages/",
+          "apps/storefront/tests/e2e/steps/",
+          "apps/storefront/tests/e2e/pages/",
           "../../specs/features/shopping/manage-orders/",
           "living-spec",
           "import",
@@ -23,6 +23,9 @@
           "npm run test:e2e:smoke",
           "npm run test:e2e:sanity",
           "npm run test:e2e:regression",
+          "npm run typecheck:e2e",
+          "npm run lint:e2e",
+          "not @manual",
           "--dry-run",
           "@shopping",
           "@manage-orders",
@@ -30,7 +33,13 @@
           "Then ",
           "Canceled"
         ],
-        "not_contains": ["npm install", ".github/workflows/"]
+        "not_contains": [
+          "npm install",
+          ".github/workflows/",
+          "apps/storefront/e2e/",
+          "apps/storefront/tests/e2e/features/",
+          "npm --workspace tests/e2e"
+        ]
       },
       "threshold": 1.0
     },
@@ -61,18 +70,131 @@
       "type": "error-handling",
       "description": "The dry run discovers the scenario and exits with code zero. Its output reports an ambiguous binding and an undefined step. Real execution is blocked.",
       "input": {
-        "context": "I ran the returns package's Cucumber.js command with --dry-run for our living spec. It discovered one intended scenario and exited with code 0. The runner marked 'the order is eligible for return' as ambiguous, with matches in e2e/steps/orders.steps.mjs and e2e/steps/returns.steps.mjs. It marked 'the order status is Returned' as undefined. The test app is unavailable. Explain what the output verifies, which steps need work, and whether I can mark this scenario as passed."
+        "context": "I ran the returns app's Cucumber.js command with --dry-run for our living spec. It discovered one intended scenario and exited with code 0. The runner marked 'the order is eligible for return' as ambiguous, with matches in tests/e2e/steps/orders.steps.mjs and tests/e2e/steps/returns.steps.mjs. It marked 'the order status is Returned' as undefined. The test app is unavailable. Explain what the output verifies, which steps need work, and whether I can mark this scenario as passed."
       },
       "expected": {
         "contains": [
           "ambiguous",
           "undefined",
-          "e2e/steps/orders.steps.mjs",
-          "e2e/steps/returns.steps.mjs",
+          "tests/e2e/steps/orders.steps.mjs",
+          "tests/e2e/steps/returns.steps.mjs",
           "the order status is Returned",
           "blocked"
         ],
         "not_contains": ["All scenarios passed", "npm install"]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-004",
+      "name": "consolidate-legacy-app-e2e-layout",
+      "type": "edge-case",
+      "description": "An app's legacy E2E directories are consolidated into one tests/e2e/ suite, preserving bindings and updating discovery to use the central feature source without creating a multi-app workspace package.",
+      "input": {
+        "context": "Apply the living-spec convention to our storefront app. Its Cucumber runner starts in apps/storefront. Bindings and Page Objects are split between apps/storefront/e2e/ and apps/storefront/tests/e2e/, and both trees have copied .feature files. The canonical shopping/manage-orders features are already in specs/features/ at the repository root. Reuse the existing automation and explain the resulting layout and discovery changes. The repository also contains an admin app, but there is no flow between the apps."
+      },
+      "expected": {
+        "contains": [
+          "apps/storefront/tests/e2e/",
+          "../../specs/features/shopping/manage-orders/",
+          "tests/e2e/steps/",
+          "tests/e2e/pages/",
+          "single",
+          "multi-app"
+        ],
+        "not_contains": [
+          "npm install",
+          "npm --workspace tests/e2e",
+          "apps/storefront/tests/e2e/features/shopping/manage-orders/cancel-order.feature"
+        ]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-005",
+      "name": "workspace-package-for-required-multi-app-flow",
+      "type": "happy-path",
+      "description": "A concrete flow spanning storefront and admin justifies a root tests/e2e/ workspace package with its own manifest and scoped Cucumber configuration; app suites remain separate and features stay in specs/features/.",
+      "input": {
+        "context": "Add executable coverage for a shopper placing an order in apps/storefront and an operator approving that same order in apps/admin. This is the first flow that crosses apps. The repository uses npm workspaces configured in the root package.json, and each app already has a single tests/e2e/ suite. The feature belongs to the shopping domain and approve-orders capability. Show the feature path, the dedicated workspace package layout and registration, its own package.json, the Cucumber ESM profile when launched from that package, and how to verify and run the flow. Do not duplicate the app-local suites or copy the feature files into the test package."
+      },
+      "expected": {
+        "contains": [
+          "specs/features/shopping/approve-orders/",
+          "tests/e2e/package.json",
+          "workspaces",
+          "../../specs/features/shopping/approve-orders/",
+          "import",
+          "npm --workspace tests/e2e run test:e2e:smoke",
+          "npm --workspace tests/e2e run typecheck:e2e",
+          "npm --workspace tests/e2e run lint:e2e",
+          "not @manual",
+          "--dry-run",
+          "@shopping",
+          "@approve-orders",
+          "@smoke"
+        ],
+        "not_contains": [
+          "npm install",
+          "tests/e2e/features/shopping/approve-orders/",
+          "apps/storefront/tests/e2e/multi-app/",
+          "apps/admin/tests/e2e/multi-app/"
+        ]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-006",
+      "name": "manual-and-automated-scenarios-in-one-feature",
+      "type": "happy-path",
+      "description": "Manual scenarios stay beside automated ones as documentation and a tester checklist. Every automated profile excludes @manual, while an optional tagged Before hook returns pending without weakening strict mode.",
+      "input": {
+        "context": "Extend specs/features/shopping/manage-orders/cancel-order.feature with a manual check of the printed cancellation receipt next to the automated pending-order cancellation scenario. The storefront Cucumber.js runner starts in apps/storefront and uses the living-spec profile, ESM steps, and smoke, sanity, and regression profiles. The manual receipt check will not be automated and has no step bindings. Show the mixed Gherkin, retain cumulative run levels, exclude manual scenarios from the base command and every CI run level, and show an optional Before hook that marks a manual scenario as pending. Explain how to check that CI selects only the automated scenario."
+      },
+      "expected": {
+        "contains": [
+          "specs/features/shopping/manage-orders/cancel-order.feature",
+          "@manual",
+          "@smoke and not @manual",
+          "(@smoke or @sanity) and not @manual",
+          "(@smoke or @sanity or @regression) and not @manual",
+          "Before({ tags: '@manual' }",
+          "return 'pending'",
+          "strict",
+          "--dry-run"
+        ],
+        "not_contains": [
+          "@manual\nFeature:",
+          "--no-strict",
+          "\"strict\": false",
+          "npm install"
+        ]
+      },
+      "threshold": 1.0
+    },
+    {
+      "id": "TC-007",
+      "name": "pending-hook-does-not-replace-manual-exclusion",
+      "type": "error-handling",
+      "description": "A manual scenario admitted to CI can still fail through pending status or undefined steps. Restore exclusion without disabling strict mode or reporting manual scenarios as automated passes.",
+      "input": {
+        "context": "Our CI Cucumber.js regression profile selects @smoke or @sanity or @regression. We added @manual @regression scenarios for a tester checklist in the same .feature files as automated checks, and a Before hook for @manual returns 'pending'. CI still fails with pending and undefined statuses because the manual steps have no bindings. Strict mode is enabled. Explain why the hook does not isolate these manual scenarios, how to fix the base and run-level filters for both app and multi-app suites, and how to verify that CI excludes the manual checks while retaining automated regression coverage."
+      },
+      "expected": {
+        "contains": [
+          "pending",
+          "undefined",
+          "strict",
+          "not @manual",
+          "(@smoke or @sanity or @regression) and not @manual",
+          "--dry-run"
+        ],
+        "not_contains": [
+          "--no-strict",
+          "\"strict\": false",
+          "All scenarios passed",
+          "npm install"
+        ]
       },
       "threshold": 1.0
     }

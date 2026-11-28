@@ -18,7 +18,7 @@ Rules:
 
 Example without cucumber:
 ```
-test/e2e/specs/
+tests/e2e/specs/
   auth/
     login.spec.ts            ✓
     login-social.spec.ts     ✓

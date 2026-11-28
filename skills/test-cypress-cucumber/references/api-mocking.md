@@ -52,7 +52,7 @@ it('modify real API response', () => {
 ## Usar fixtures como respuesta
 
 ```typescript
-// test/e2e/fixtures/orders.json
+// tests/e2e/fixtures/orders.json
 // { "orders": [{ "id": "1", "total": 4999, "status": "completed" }] }
 
 it('loads orders from fixture', () => {
@@ -86,7 +86,7 @@ it('submit order', () => {
 ## Mock Data Factories
 
 ```typescript
-// test/e2e/support/factories.ts
+// tests/e2e/support/factories.ts
 export function buildOrder(overrides: Partial<Order> = {}): Order {
   return {
     id: crypto.randomUUID(),
@@ -111,42 +111,42 @@ it('shows completed order', () => {
 });
 ```
 
-## Uso en step definitions BDD (Cucumber)
+## Usage in BDD step definitions (Cucumber)
 
 ```typescript
-// test/e2e/step_definitions/orders.steps.ts
+// tests/e2e/step_definitions/orders.steps.ts
 import { Given, When, Then } from '@badeball/cypress-cucumber-preprocessor';
 
-Given('la API de órdenes devuelve datos de prueba', () => {
+Given('the orders API returns test data', () => {
   cy.intercept('GET', '**/api/orders', {
     statusCode: 200,
     body: { orders: [{ id: '1', total: 4999, status: 'completed' }] },
   }).as('getOrders');
 });
 
-When('el usuario visita la página de órdenes', () => {
+When('the user visits the orders page', () => {
   cy.visit('/orders');
   cy.wait('@getOrders');
 });
 
-Then('debería ver la orden completada', () => {
+Then('the completed order should be visible', () => {
   cy.contains('$49.99').should('be.visible');
 });
 ```
 
 ## Anti-patterns
-- Mockear TODAS las APIs → se pierden bugs de integración real; mockear solo lo necesario
-- Datos mock hardcodeados inline → usar factories para mantenibilidad
-- No testear estados de error → cobertura solo del happy path
-- `cy.wait(2000)` en lugar de `cy.wait('@alias')` → tests frágiles
-- Olvidar el `.as('alias')` → no se puede esperar ni inspeccionar el intercept
+- Mocking every API can hide integration bugs; mock only what the scenario requires
+- Hardcoded inline mock data is difficult to maintain; use data factories
+- Ignoring error states leaves coverage limited to the happy path
+- Fixed waits such as `cy.wait(2000)` make tests fragile; wait for an aliased request
+- Missing `.as('alias')` prevents waiting for or inspecting the intercepted request
 
 ## Quick reference
 ```
-cy.intercept():        interceptar y mockear cualquier petición de red
-{ fixture: 'file.json' }: usar fixture como respuesta
-req.reply():           modificar la respuesta real antes de devolverla
-cy.wait('@alias'):     esperar una petición específica y obtener su interception
-Factories:             buildOrder(), buildUser() para datos de test consistentes
-Mock errors:           testear estados 400, 401, 403, 404, 500
+cy.intercept():        intercept and mock a network request
+{ fixture: 'file.json' }: use a fixture as the response
+req.reply():           modify the real response before returning it
+cy.wait('@alias'):     wait for a specific request and inspect its interception
+Factories:             buildOrder(), buildUser() for consistent test data
+Mock errors:           test status codes 400, 401, 403, 404, 500
 ```

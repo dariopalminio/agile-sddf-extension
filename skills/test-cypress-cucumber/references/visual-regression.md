@@ -12,18 +12,18 @@ npm install --save-dev cypress-image-snapshot
 ```
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 import { addMatchImageSnapshotCommand } from 'cypress-image-snapshot/command';
 addMatchImageSnapshotCommand({
   failureThreshold: 0.01,       // 1% pixel difference allowed
   failureThresholdType: 'percent',
-  customSnapshotsDir: 'test/e2e/snapshots',
-  customDiffDir: 'test/e2e/snapshots/__diff__',
+  customSnapshotsDir: 'tests/e2e/snapshots',
+  customDiffDir: 'tests/e2e/snapshots/__diff__',
 });
 ```
 
 ```typescript
-// test/e2e/support/e2e.ts
+// tests/e2e/support/e2e.ts
 import './commands';
 ```
 
@@ -49,7 +49,7 @@ npm install --save-dev @percy/cypress @percy/cli
 ```
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 import '@percy/cypress';
 ```
 
@@ -117,26 +117,26 @@ it('fully loaded page', () => {
 
 ---
 
-## Uso en step definitions BDD (Cucumber)
+## Usage in BDD step definitions (Cucumber)
 
 ```typescript
-// test/e2e/step_definitions/visual.steps.ts
+// tests/e2e/step_definitions/visual.steps.ts
 import { Then } from '@badeball/cypress-cucumber-preprocessor';
 
-Then('la página debería coincidir con el snapshot {string}', (snapshotName: string) => {
+Then('the page should match the snapshot {string}', (snapshotName: string) => {
   cy.matchImageSnapshot(snapshotName);
 });
 
-Then('el componente {string} debería coincidir con el snapshot {string}', (testId: string, snapshotName: string) => {
+Then('the {string} component should match the snapshot {string}', (testId: string, snapshotName: string) => {
   cy.get(`[data-testid="${testId}"]`).matchImageSnapshot(snapshotName);
 });
 ```
 
 ```gherkin
 @visual @regression
-Scenario: La página de inicio mantiene su apariencia
-  Given el usuario visita la página de inicio
-  Then la página debería coincidir con el snapshot "homepage"
+Scenario: The homepage keeps its appearance
+  Given the user visits the homepage
+  Then the page should match the snapshot "homepage"
 ```
 
 ---
@@ -151,13 +151,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
+      - run: npm run typecheck:e2e
+      - run: npm run lint:e2e
       - run: npm run dev &
       - run: npx cypress run --env tags='@visual'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: visual-diffs
-          path: test/e2e/snapshots/__diff__/
+          path: tests/e2e/snapshots/__diff__/
 
 # Update snapshots: npx cypress run --env updateSnapshots=true
 # Store snapshots in git for PR review

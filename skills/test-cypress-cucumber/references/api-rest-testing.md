@@ -1,12 +1,23 @@
 # API REST Testing
 
+## Contents
+
+- [Setup: baseUrl and shared headers](#setup-baseurl-and-shared-headers)
+- [Login & Register — Casos positivos](#login--register--casos-positivos)
+- [Login & Register — Casos negativos](#login--register--casos-negativos)
+- [HTTP Status Code Validation](#http-status-code-validation)
+- [Idempotency Verification](#idempotency-verification)
+- [Performance Measurement](#performance-measurement)
+- [JSON Schema Validation](#json-schema-validation)
+- [Quick Reference](#quick-reference)
+
 Testing REST APIs directly with Cypress's `cy.request()` — no browser interaction required.
 
 ---
 
-## Setup: baseUrl y headers globales
+## Setup: baseUrl and shared headers
 
-Configurar en `cypress.config.ts` o pasar headers en cada petición:
+Configure `cypress.config.ts` or pass headers with each request:
 
 ```typescript
 // cypress.config.ts
@@ -22,10 +33,10 @@ export default defineConfig({
 });
 ```
 
-Para reutilizar headers de autenticación, usar un custom command:
+Use a custom command to reuse authentication headers:
 
 ```typescript
-// test/e2e/support/commands.ts
+// tests/e2e/support/commands.ts
 Cypress.Commands.add('loginApi', (email: string, password: string) => {
   cy.request({
     method: 'POST',
@@ -43,7 +54,7 @@ Cypress.Commands.add('loginApi', (email: string, password: string) => {
 ## Login & Register — Casos positivos
 
 ```typescript
-// test/e2e/api/auth.cy.ts
+// tests/e2e/api/auth.cy.ts
 describe('POST /api/auth/login', () => {
   it('returns 200 and token with valid credentials', () => {
     cy.request({
@@ -185,7 +196,7 @@ describe('POST /api/auth/register — negative', () => {
 ## HTTP Status Code Validation
 
 ```typescript
-// test/e2e/api/http-codes.cy.ts
+// tests/e2e/api/http-codes.cy.ts
 describe('HTTP status code assertions', () => {
   let authToken: string;
 
@@ -288,7 +299,7 @@ describe('HTTP status code assertions', () => {
 Idempotent operations: the same request executed N times produces the same result.
 
 ```typescript
-// test/e2e/api/idempotency.cy.ts
+// tests/e2e/api/idempotency.cy.ts
 describe('Idempotency', () => {
   let authToken: string;
 
@@ -364,7 +375,7 @@ describe('Idempotency', () => {
 ## Performance Measurement
 
 ```typescript
-// test/e2e/api/performance.cy.ts
+// tests/e2e/api/performance.cy.ts
 // IMPORTANT: Thresholds must be derived from measured baselines, not guessed.
 // How to establish baselines:
 //   1. Run the test suite against a known-good environment (staging or local with prod data volume)
@@ -430,7 +441,7 @@ describe('API Performance', () => {
 ## JSON Schema Validation
 
 ```typescript
-// test/e2e/api/schemas.cy.ts
+// tests/e2e/api/schemas.cy.ts
 
 // Inline schema validator (sin dependencias externas)
 function validateSchema(body: Record<string, unknown>, schema: { required: string[]; properties: Record<string, { type: string }> }, label: string) {
@@ -537,16 +548,16 @@ describe('JSON Schema Validation', () => {
 
 | Topic | Pattern |
 |-------|---------|
-| API request básico | `cy.request({ method, url, body })` |
-| Peticiones autenticadas | `headers: { Authorization: 'Bearer <token>' }` |
-| Testear errores 4xx/5xx | `failOnStatusCode: false` (por defecto falla en errores) |
-| Assert status primero | `expect(response.status).to.eq(200)` antes del body |
-| Idempotency (PUT) | Ejecutar N veces, afirmar mismo estado final |
-| Idempotency (DELETE) | Segunda llamada devuelve `404`, nunca `500` |
+| Basic API request | `cy.request({ method, url, body })` |
+| Authenticated requests | `headers: { Authorization: 'Bearer <token>' }` |
+| Test 4xx/5xx errors | `failOnStatusCode: false` (errors fail by default) |
+| Assert status first | `expect(response.status).to.eq(200)` before checking the body |
+| Idempotency (PUT) | Run N times and assert the same final state |
+| Idempotency (DELETE) | Second call returns `404`, never `500` |
 | Performance threshold | `expect(duration).to.be.lessThan(THRESHOLD)` |
-| p95 measurement | Ordenar N duraciones, tomar índice `ceil(N * 0.95) - 1` |
-| Schema validation | Verificar campos requeridos + tipos de propiedades |
-| Nunca exponer | `password`, tokens internos, PII en respuestas de API |
+| p95 measurement | Sort N durations and take index `ceil(N * 0.95) - 1` |
+| Schema validation | Check required fields and property types |
+| Never expose | `password`, internal tokens, or PII in API responses |
 
 | HTTP Method | Idempotent? | Expected status on repeat |
 |-------------|-------------|---------------------------|
