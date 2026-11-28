@@ -95,6 +95,7 @@ mantenedor (ver [SECURITY.md](../../SECURITY.md#how-this-repository-is-validated
 | [test-react-testing-library-checklist.md](test-react-testing-library-checklist.md) | Tests de componentes y hooks React con Vitest + `@testing-library/react` + happy-dom + axe-core (`*.test.tsx`, `*.test-d.ts`). No aplica a tests unitarios sin React, backend, integración ni E2E. | `RTL-NN` |
 | [test-playwright-cucumber-checklist.md](test-playwright-cucumber-checklist.md) | Suites E2E BDD con `@cucumber/cucumber` + Playwright + TypeScript. No aplica a tests unitarios, de componente ni backend/API-only. | `E2E-PW-NN` |
 | [test-cypress-cucumbe-checklist.md](test-cypress-cucumbe-checklist.md) | Suites E2E BDD con `@badeball/cypress-cucumber-preprocessor` + Cypress + TypeScript. No aplica a tests unitarios, de componente ni backend/API-only. | `E2E-CY-NN` |
+| [test-living-spec-cucumber-checklist.md](test-living-spec-cucumber-checklist.md) | Cucumber living specifications: the `.feature` files under repository-root `specs/features/` and the Cucumber.js E2E suites that discover them (each app's `tests/e2e/` and the root `tests/e2e/` workspace package). Does not apply to E2E suites that keep their features inside the suite, nor to unit, component or API-only tests. | `LSPEC-NN` |
 
 Los prefijos `HEX-BE` y `HEX-FE` se comparten entre el guardrail genérico y sus especializaciones por
 framework; cada archivo posee un bloque de numeración reservado (indicado entre paréntesis) para que

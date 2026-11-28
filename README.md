@@ -113,6 +113,7 @@ each — so a base and its extensions can be installed together without collidin
 | `nextjs-hexagonal-frontend-checklist.md` | Next.js (App Router) extension of the frontend base | `HEX-FE-100…199` |
 | `react-hexagonal-frontend-checklist.md` | React SPA extension of the frontend base | `HEX-FE-200…299` |
 | `test-cypress-cucumbe-checklist.md` | E2E BDD suites with Cypress + Cucumber | `E2E-CY-NN` |
+| `test-living-spec-cucumber-checklist.md` | Cucumber living specs under `specs/features/` and the Cucumber.js E2E suites that discover them | `LSPEC-NN` |
 | `test-playwright-cucumber-checklist.md` | E2E BDD suites with Playwright + Cucumber | `E2E-PW-NN` |
 | `test-react-testing-library-checklist.md` | React component testing with Vitest + Testing Library | `RTL-NN` |
 

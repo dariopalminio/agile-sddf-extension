@@ -1,10 +1,9 @@
 # Guardrail: Cucumber Living Specifications and their E2E Suites
 
-Applies to the Gherkin living specification under repository-root `specs/features/` and to the
-Cucumber.js E2E suites that discover it: each app's `tests/e2e/` and the repository-root `tests/e2e/`
-workspace package. Does not apply to unit, component or API-only tests, nor to the driver-specific
-code inside step definitions and Page Objects — framework guardrails such as
-[test-playwright-cucumber-checklist.md](test-playwright-cucumber-checklist.md) govern that.
+Applies to projects that adopt a Cucumber living specification: the Gherkin features under
+repository-root `specs/features/` and the Cucumber.js E2E suites that discover them — each app's
+`tests/e2e/` and the root `tests/e2e/` workspace package. Does not apply to E2E suites that keep
+their features inside the suite, to unit, component or API-only tests, or to driver-specific code.
 
 Rule IDs: `LSPEC-NN` — unique across this project's guardrails, immutable once published:
 never renumbered, never reused.
@@ -28,10 +27,6 @@ Every check is defined in *How to run the validation* and prints its `LSPEC-NN` 
 - [ ] **LSPEC-05** Every `Scenario:` and `Scenario Outline:` carries its own run-level tag — `@smoke`, `@sanity` or `@regression` — manual scenarios included — node (error)
 - [ ] **LSPEC-06** Every `.feature` file contains at least one `@smoke` scenario — node (error)
 - [ ] **LSPEC-07** `@manual` sits only on a `Scenario:` or `Scenario Outline:` tag line, beside its run-level tag; never above `Feature:`, where every scenario would inherit it — node (error)
-
-> The Playwright and Cypress guardrails keep `.feature` files in `tests/e2e/features/`
-> (`E2E-PW-25`, `E2E-CY-18`, `E2E-CY-28`). A living-spec suite keeps them only in
-> `specs/features/` (`LSPEC-01`, `LSPEC-02`): do not carry that layout over.
 
 #### Suite layout & discovery
 
@@ -83,10 +78,7 @@ Every check is defined in *How to run the validation* and prints its `LSPEC-NN` 
 │   ├── package.json                ← typecheck:e2e, lint:e2e, test:e2e:{smoke,sanity,regression}
 │   ├── cucumber.json               ← paths → ../../specs/features/…, every tags with not @manual
 │   └── tests/e2e/{steps,support,pages}/   ← the app's single E2E suite
-└── tests/e2e/                      ← only for a concrete multi-app flow
-    ├── package.json
-    ├── cucumber.json
-    └── {steps,support,pages}/
+└── tests/e2e/{package.json,cucumber.json,steps,support,pages}   ← only for a concrete multi-app flow
 ```
 
 ```gherkin
@@ -106,7 +98,7 @@ Feature: Order cancellation
     Then the cancellation details are legible and complete
 ```
 
-`apps/storefront/cucumber.json` and the scripts of `apps/storefront/package.json`:
+`apps/storefront/cucumber.json` — each `test:e2e:<level>` script runs `npm run test:e2e -- --profile <level>`:
 
 ```json
 {
@@ -121,48 +113,35 @@ Feature: Order cancellation
 }
 ```
 
-```json
-"test:e2e": "cucumber-js --profile living-spec",
-"test:e2e:smoke": "npm run test:e2e -- --profile smoke",
-"test:e2e:sanity": "npm run test:e2e -- --profile sanity",
-"test:e2e:regression": "npm run test:e2e -- --profile regression"
-```
-
 ## How to run the validation
 
 No published ruleset covers this domain; the block below is its whole deterministic layer. Run it
-from the repository root with `PKG` set to the package that owns the suite (`apps/<app>` or
-`tests/e2e`), once per package. It needs a POSIX shell, Git, Node 18+ and Cucumber.js 8.0+ (the
-first release that reads JSON and ESM config files). It reads `cucumber.json`, `.js`, `.cjs` and
-`.mjs` configs and English Gherkin keywords; a YAML or TypeScript config is reported, not skipped.
+from the repository root with `PKG` set to each package that owns a suite. It needs a POSIX shell,
+Git, Node 18+ and Cucumber.js 8.0+ (the first release reading JSON and ESM configs). It reads JSON
+and JS configs and English Gherkin keywords; a YAML or TypeScript config is reported, not skipped.
 
 ```bash
-PKG=${PKG:?set PKG, e.g. PKG=apps/storefront or PKG=tests/e2e}
-fail=0
+export PKG=${PKG:?set PKG, e.g. PKG=apps/storefront or PKG=tests/e2e}
+fail=0; K='[a-z0-9]+(-[a-z0-9]+)*'
 chk() { [ -z "$2" ] || { printf 'FAIL %s\n%s\n' "$1" "$2"; fail=1; }; }
-K='[a-z0-9]+(-[a-z0-9]+)*'
 chk LSPEC-01 "$([ -d specs/features ] || echo 'specs/features/ is missing'
   find specs/features -name '*.feature' 2>/dev/null | grep -vE "^specs/features/$K/$K/$K\.feature$")"
 chk LSPEC-02 "$(git ls-files '*.feature' | grep -v '^specs/features/')"
 [ "$PKG" = tests/e2e ] || chk LSPEC-08 "$(find "$PKG" -type d -name e2e -not -path '*/node_modules/*' | grep -vx "$PKG/tests/e2e")"
-if [ -d tests/e2e ]; then
-  chk LSPEC-09 "$([ -f tests/e2e/package.json ] || echo 'tests/e2e/package.json is missing')"
-  chk LSPEC-09 "$(ls tests/e2e/cucumber.* >/dev/null 2>&1 || echo 'tests/e2e has no Cucumber config')"
-  chk LSPEC-09 "$(grep -qsE '"tests/(e2e|\*)"' package.json || grep -qs 'tests/' pnpm-workspace.yaml || echo 'tests/e2e is not a registered workspace')"
-fi
-PKG="$PKG" node --input-type=module - <<'EOF' || fail=1
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+[ -d tests/e2e ] && chk LSPEC-09 "$([ -f tests/e2e/package.json ] || echo 'tests/e2e/package.json is missing'
+  ls tests/e2e/cucumber.* >/dev/null 2>&1 || echo 'tests/e2e has no Cucumber config'
+  grep -qsE '"tests/(e2e|\*)"' package.json || grep -qs 'tests/' pnpm-workspace.yaml || echo 'tests/e2e is not a registered workspace')"
+node --input-type=module - <<'EOF' || fail=1
+import { existsSync as has, readFileSync as read, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-let bad = 0;
-const out = (id, msg) => { console.log(`FAIL ${id}\n${msg}`); bad = 1; };
+let bad = 0; const out = (id, msg) => { console.log(`FAIL ${id}\n${msg}`); bad = 1; };
 const RUN = ['@smoke', '@sanity', '@regression'];
 const walk = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory()
   ? walk(join(d, e.name)) : e.name.endsWith('.feature') ? [join(d, e.name)] : []);
-for (const f of existsSync('specs/features') ? walk('specs/features') : []) {            // LSPEC-03 … 07
-  const cap = '@' + f.split(sep).at(-2);
-  let tags = [], smoke = false;
-  for (const l of readFileSync(f, 'utf8').split(/\r?\n/).map(s => s.replace(/\s+#.*$/, '').trim())) {
+for (const f of has('specs/features') ? walk('specs/features') : []) {                 // LSPEC-03 … 07
+  const cap = '@' + f.split(sep).at(-2); let tags = [], smoke = false;
+  for (const l of read(f, 'utf8').split(/\r?\n/).map(s => s.replace(/\s+#.*$/, '').trim())) {
     if (!l || l.startsWith('#')) continue;
     if (l.startsWith('@')) { tags.push(...l.split(/\s+/)); continue; }
     if (l.startsWith('Feature:')) {
@@ -171,25 +150,22 @@ for (const f of existsSync('specs/features') ? walk('specs/features') : []) {   
       if (tags.includes('@manual')) out('LSPEC-07', `${f}: @manual above Feature:`);
     } else if (/^(Scenario|Scenario Outline|Scenario Template|Example):/.test(l)) {
       if (!tags.some(t => RUN.includes(t))) out('LSPEC-05', `${f}: no run-level tag on "${l}"`);
-      if (tags.includes('@smoke')) smoke = true;
+      smoke ||= tags.includes('@smoke');
     }
     tags = [];
   }
   if (!smoke) out('LSPEC-06', `${f}: no @smoke scenario`);
 }
-const PKG = process.env.PKG, SPECS = resolve('specs/features');                          // LSPEC-10 … 16
-const SUITE = resolve(PKG, PKG === 'tests/e2e' ? '.' : 'tests/e2e');
-const pkg = JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')), scripts = pkg.scripts ?? {};
-const cfg = ['json', 'yaml', 'yml', 'js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(x => `cucumber.${x}`).find(n => existsSync(join(PKG, n)));
+const PKG = process.env.PKG, SPECS = resolve('specs/features'), SUITE = resolve(PKG, PKG === 'tests/e2e' ? '.' : 'tests/e2e');
+const pkg = JSON.parse(read(join(PKG, 'package.json'), 'utf8')), scripts = pkg.scripts ?? {};    // LSPEC-10 … 16
+const cfg = ['json', 'yaml', 'yml', 'js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(x => `cucumber.${x}`).find(n => has(join(PKG, n)));
 let profiles = {};
 if (!cfg) out('LSPEC-10', `${PKG}: no Cucumber config found`);
 else if (/\.(ya?ml|[mc]?ts)$/.test(cfg)) out('LSPEC-10', `${PKG}/${cfg}: not read by this check — review LSPEC-10 … 16 by hand`);
-else if (cfg.endsWith('.json')) profiles = JSON.parse(readFileSync(join(PKG, cfg), 'utf8'));
-else {
-  const m = await import(pathToFileURL(resolve(PKG, cfg)));
-  profiles = cfg.endsWith('.mjs') || (cfg.endsWith('.js') && pkg.type === 'module') ? { ...m } : m.default;
-  if (typeof profiles.default === 'function') profiles = await profiles.default();
-}
+else if (cfg.endsWith('.json')) profiles = JSON.parse(read(join(PKG, cfg), 'utf8'));
+else { const m = await import(pathToFileURL(resolve(PKG, cfg)));
+  profiles = cfg.endsWith('.mjs') || (cfg.endsWith('.js') && pkg.type === 'module') ? { ...m } : m.default; }
+if (typeof profiles?.default === 'function') profiles = await profiles.default();
 const under = (base, p) => !relative(base, resolve(PKG, p)).startsWith('..');
 const top = t => { while (/\([^()]*\)/.test(t)) t = t.replace(/\([^()]*\)/g, 'X'); return t; };
 for (const [name, p] of Object.entries(profiles ?? {})) {
@@ -201,13 +177,12 @@ for (const [name, p] of Object.entries(profiles ?? {})) {
   if (p.strict === false) out('LSPEC-14', `profile ${name}: strict is false`);
 }
 const chain = n => { const s = scripts[n] ?? ''; return [s, ...[...s.matchAll(/(?:npm|pnpm|yarn) run ([\w:.-]+)/g)].map(m => chain(m[1]))].join(' '); };
-const named = s => /(?:^|\s)(?:--profile|-p)[= ]/.test(s);
-const tagsOf = s => [...[...s.matchAll(/(?:^|\s)(?:--profile|-p)[= ](\S+)/g)].map(m => profiles?.[m[1]]?.tags),
-  ...[...s.matchAll(/(?:^|\s)(?:--tags|-t)[= ](['"])(.+?)\1/g)].map(m => m[2])].filter(Boolean).map(String);
+const P = /(?:^|\s)(?:--profile|-p)[= ](\S+)/g, T = /(?:^|\s)(?:--tags|-t)[= ](['"])(.+?)\1/g;
+const tagsOf = s => [...[...s.matchAll(P)].map(m => profiles?.[m[1]]?.tags), ...[...s.matchAll(T)].map(m => m[2]),
+  ...(s.match(P) ? [] : [profiles?.default?.tags])].filter(Boolean).map(String);
 for (const [n, s] of Object.entries(scripts)) {
   if (s.includes('--no-strict')) out('LSPEC-14', `script ${n}: --no-strict`);
-  const ts = named(s) ? tagsOf(s) : [...tagsOf(s), String(profiles?.default?.tags ?? '')];
-  if (/cucumber-js/.test(s) && !ts.some(t => t.includes('not @manual'))) out('LSPEC-12', `script ${n}: cucumber-js runs without not @manual`);
+  if (/cucumber-js/.test(s) && !tagsOf(s).some(t => t.includes('not @manual'))) out('LSPEC-12', `script ${n}: cucumber-js runs without not @manual`);
 }
 const LEVELS = { smoke: '@smoke and not @manual', sanity: '(@smoke or @sanity) and not @manual',
   regression: '(@smoke or @sanity or @regression) and not @manual' };
@@ -237,8 +212,8 @@ exit $fail
 
 ## Source of truth
 
-This guardrail **summarises** the living-spec layout, tagging, discovery and verification rules so
-they fit in a single pass. The authoritative expansion — suite inspection, the Cucumber.js monorepo
-configuration, the multi-app workspace package, the optional `@manual` pending hook and the
-verification walk-through — lives in `skills/test-living-spec-cucumber/` (`SKILL.md` plus
-`references/cucumber-js-monorepo.md`). Where this file and the skill disagree, the skill prevails.
+This guardrail **summarises** the living-spec layout, tagging, discovery and verification rules. The
+authoritative expansion — suite inspection, the Cucumber.js monorepo configuration, the multi-app
+package, the optional `@manual` pending hook and the verification walk-through — lives in
+`skills/test-living-spec-cucumber/` (`SKILL.md` plus `references/cucumber-js-monorepo.md`). Where
+this file and the skill disagree, the skill prevails.
