@@ -186,6 +186,7 @@ export const config = {
     "test:e2e:smoke": "cypress run --env tags='@smoke and not @manual'",
     "test:e2e:sanity": "cypress run --env tags='(@smoke or @sanity) and not @manual'",
     "test:e2e:regression": "cypress run --env tags='(@smoke or @sanity or @regression) and not @manual'",
+    "test:e2e:single": "cypress run --spec",
     "test:e2e:report": "node cucumber-html-report.js"
   }
 }
@@ -215,8 +216,8 @@ npm run test:e2e
 # 5. Open interactive runner
 npm run test:e2e:open
 
-# 6. Run a single feature file
-npx cypress run --spec "tests/e2e/features/auth/login.feature"
+# 6. Run a single feature file (keeps the env.tags filter from cypress.config.ts)
+npm run test:e2e:single -- tests/e2e/features/auth/login.feature
 
 # 7. Run by ad-hoc tag
 npx cypress run --env tags='@smoke and not @wip and not @manual'
@@ -237,7 +238,7 @@ npm run test:e2e:report
 | `npm run test:e2e:regression` | Run `@smoke`, `@sanity` and `@regression` tagged scenarios |
 | `npm run test:e2e:open` | Open Cypress interactive runner |
 | `npx cypress run --env tags='@auth and not @manual'` | Ad-hoc tag filter |
-| `npx cypress run --spec "tests/e2e/features/auth/login.feature"` | Single feature file |
+| `npm run test:e2e:single -- tests/e2e/features/auth/login.feature` | Single feature file |
 | `npm run test:e2e:report` | Generate HTML report from JSON output |
 
 ## More references

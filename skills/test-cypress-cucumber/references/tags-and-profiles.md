@@ -1,5 +1,20 @@
 # Tags & Profiles
 
+## Contents
+
+- [Tags in Feature Files](#tags-in-feature-files)
+- [Regression Execution Strategy](#regression-execution-strategy)
+- [Tags by Scenario Type](#tags-by-scenario-type)
+- [Tags by Regression Type (Run Level Tags)](#tags-by-regression-type-run-level-tags)
+- [Regression Scope](#regression-scope)
+- [Cypress Tag Configuration](#cypress-tag-configuration)
+- [package.json Scripts (Profiles)](#packagejson-scripts-profiles)
+- [Running Profiles](#running-profiles)
+- [Single-feature runs](#single-feature-runs)
+- [Tag Expressions (CLI)](#tag-expressions-cli)
+- [Parallel Execution](#parallel-execution)
+- [Quick Reference](#quick-reference)
+
 Controlling which scenarios run using Cucumber tags and Cypress tag filtering via `@badeball/cypress-cucumber-preprocessor`.
 
 ---
@@ -190,6 +205,7 @@ export default defineConfig({
     "test:e2e:sanity": "cypress run --env tags='(@smoke or @sanity) and not @manual'",
     "test:e2e:regression": "cypress run --env tags='(@smoke or @sanity or @regression) and not @manual'",
     "test:e2e:wip": "cypress run --env tags='@wip and not @manual'",
+    "test:e2e:single": "cypress run --spec",
     "test:e2e:headed": "cypress run --headed",
     "test:e2e:report": "node cucumber-html-report.js"
   }
@@ -223,9 +239,51 @@ CYPRESS_BASE_URL=https://staging.example.com npm run test:e2e:smoke
 # Run with browser visible (headed)
 npm run test:e2e:headed
 
-# Run a single feature file
-npx cypress run --spec="tests/e2e/features/checkout.feature"
+# Run a single feature file — see Single-feature runs
+npm run test:e2e:single -- tests/e2e/features/checkout.feature
 ```
+
+---
+
+## Single-feature runs
+
+Use `test:e2e:single` during ATDD, implementation, and debugging to run one `.feature` file
+without adding selection tags such as `@HU-123` to it. Keep `--spec` last in the script, so the
+path passed to it becomes the option's value:
+
+```json
+{
+  "scripts": {
+    "test:e2e:single": "cypress run --spec"
+  }
+}
+```
+
+The script passes no `--env tags`, so the `env.tags` of `cypress.config.ts` applies and keeps
+`not @manual` and any existing exclusion, such as `not @wip`; with `filterSpecs` and
+`omitFiltered`, filtered scenarios are left out. Pass a path resolved from the package root that
+also matches `specPattern`, or Cypress reports `Can't run because no spec files were found`.
+Without a path, Cypress stops with `option '-s, --spec <spec>' argument missing`.
+
+```bash
+# One feature
+npm run test:e2e:single -- tests/e2e/features/auth/login.feature
+pnpm test:e2e:single tests/e2e/features/auth/login.feature
+
+# Check its bindings without running steps; a missing step implementation fails the run
+npm run test:e2e:single -- tests/e2e/features/auth/login.feature --env dryRun=true
+
+# From a monorepo root, filter the owning package
+pnpm --filter <package-name> run test:e2e:single tests/e2e/features/auth/login.feature
+
+# Target an app served elsewhere (PowerShell: $env:CYPRESS_BASE_URL="http://localhost:4173" first)
+CYPRESS_BASE_URL=http://localhost:4173 npm run test:e2e:single -- tests/e2e/features/auth/login.feature
+```
+
+`@badeball/cypress-cucumber-preprocessor` has no line or name filter, so a single-feature run
+executes every automated scenario in the file. To isolate one scenario while debugging, tag it
+`@focus` temporarily and remove the tag before committing: a committed `@focus` or `@only`
+restricts every run of that feature to the tagged scenarios.
 
 ---
 
@@ -286,5 +344,5 @@ npx cypress run --env tags='@checkout and not @manual'
 | Exclude a tag | `--env tags='not @wip and not @manual'` |
 | Combine tags (AND) | `--env tags='@sanity and @auth and not @manual'` |
 | Combine tags (OR) | `--env tags='(@smoke or @sanity) and not @manual'` |
-| Run single feature | `npx cypress run --spec="tests/e2e/features/auth.feature"` |
+| Run single feature | `npm run test:e2e:single -- tests/e2e/features/auth.feature` — uses `env.tags` from config |
 | Override base URL | `CYPRESS_BASE_URL=https://staging.example.com npm run test:e2e` |

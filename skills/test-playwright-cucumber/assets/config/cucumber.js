@@ -4,6 +4,7 @@
 //   npx cucumber-js --profile smoke          (smoke profile)
 //   npx cucumber-js --profile regression     (regression profile)
 //   npx cucumber-js --profile ci             (CI profile)
+//   npx cucumber-js --profile single <feature>[:<line>]   (one feature, for ATDD and debugging)
 
 const common = {
   require: ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
@@ -66,5 +67,14 @@ module.exports = {
       'json:tests/e2e/reports/cucumber-report.json',
       'junit:tests/e2e/reports/junit-report.xml',
     ],
+  },
+
+  // ── Single: one feature from the CLI, for ATDD and debugging ────────────
+  // Run it alone: Cucumber.js appends CLI paths to a profile's paths.
+  single: {
+    ...common,
+    paths: [],
+    tags: 'not @wip and not @manual',
+    format: ['progress'],
   },
 };

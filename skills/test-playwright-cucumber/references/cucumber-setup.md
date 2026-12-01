@@ -106,6 +106,15 @@ module.exports = {
     publishQuiet: true,
     tags: 'not @manual',
   },
+  // One feature from the CLI: npm run test:e2e:single -- <feature>[:<line>]
+  single: {
+    require:       ['tests/e2e/support/hooks.ts', 'tests/e2e/step_definitions/**/*.ts'],
+    requireModule: ['ts-node/register'],
+    format:        ['progress'],
+    paths:         [],
+    publishQuiet:  true,
+    tags:          'not @wip and not @manual',
+  },
 };
 ```
 
@@ -114,7 +123,7 @@ module.exports = {
 | `require` | Files loaded before tests — hooks first, then steps |
 | `requireModule` | `['ts-node/register']` enables TypeScript |
 | `format` | Output formatters (console + file) |
-| `paths` | Glob to `.feature` files |
+| `paths` | Glob to `.feature` files; empty in `single`, which takes the feature from the CLI |
 | `publishQuiet` | Suppresses Cucumber Cloud publishing prompt |
 
 ### cucumber.cjs — Big Config example (modern ES modules + ts-node/esm)
@@ -133,6 +142,7 @@ The cucumber.cjs file following is configured for a project that uses modern ES 
 //   npx cucumber-js --config cucumber.cjs --profile sanity     (sanity: smoke + variants/state)
 //   npx cucumber-js --config cucumber.cjs --profile regression (regression: all scenarios)
 //   npx cucumber-js --config cucumber.cjs --profile ci     (CI: all + JUnit XML)
+//   npx cucumber-js --config cucumber.cjs --profile single <feature>[:<line>] (one feature)
 
 // TS_NODE_PROJECT must be set in the environment before running cucumber-js
 // so that ts-node/esm picks up tsconfig.cucumber.json instead of tsconfig.json.
@@ -207,11 +217,13 @@ module.exports = {
     ],
   },
 
+  // ── Single: one feature from the CLI, for ATDD and debugging ──────────────
+  // Run it alone: Cucumber.js appends CLI paths to a profile's paths.
   single: {
     ...common,
-    paths: [],                         // empty so CLI paths select the feature
-    // No fixed paths; use the CLI argument
-    format: ['progress'],             // optional; customize as needed
+    paths: [],                         // no fixed paths: the feature comes from the CLI
+    tags: 'not @wip and not @manual',
+    format: ['progress'],              // optional; customize as needed
   },
 
 };
@@ -236,6 +248,7 @@ project's existing ESLint rules for the same suite. Run `npm run typecheck:e2e` 
     "test":            "cucumber-js",
     "test:smoke":      "cucumber-js --profile smoke",
     "test:regression": "cucumber-js --profile regression",
+    "test:e2e:single": "cucumber-js --profile single",
     "test:headed":     "HEADLESS=false cucumber-js",
     "test:debug":      "HEADLESS=false SLOWMO=500 cucumber-js"
   }
@@ -253,6 +266,7 @@ The package.json scripts following are configured for a project that uses modern
     "test:e2e:smoke": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile smoke",
     "test:e2e:sanity": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile sanity",
     "test:e2e:regression": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile regression",
+    "test:e2e:single": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile single",
     "test:e2e:headed": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json HEADLESS=false cucumber-js --config cucumber.cjs",
     "test:e2e:debug": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json HEADLESS=false SLOWMO=500 cucumber-js --config cucumber.cjs",
     "lint:e2e": "eslint tests/e2e",
@@ -298,8 +312,8 @@ npm test
 # 4. Run smoke tests only
 npm run test:smoke
 
-# 5. Run a single feature file
-npx cucumber-js tests/e2e/features/auth/login.feature
+# 5. Run a single feature file with the single profile (append :<line> for one scenario)
+npm run test:e2e:single -- tests/e2e/features/auth/login.feature
 
 # 6. Run by ad-hoc tag
 npx cucumber-js --tags "@login and not @wip and not @manual"
@@ -307,8 +321,8 @@ npx cucumber-js --tags "@login and not @wip and not @manual"
 # 7. Run headed (visible browser) for debugging
 npm run test:headed
 
-# 8. Run a single feature file with Cucumber and pnpm, using cucumber.cjs — Big Config example
-pnpm exec cucumber-js --profile single tests/e2e/features/auth/login.feature
+# 8. Run a single feature file with pnpm, using cucumber.cjs — Big Config example
+pnpm test:e2e:single tests/e2e/features/auth/login.feature
 
 # 9. Run smoke tests only with pnpm
 pnpm run test:smoke
@@ -325,5 +339,5 @@ pnpm run test:smoke
 | `npm run test:smoke` | Run `@smoke` tagged scenarios |
 | `npm run test:regression` | Run `@regression` (excluding `@wip`) |
 | `npx cucumber-js --tags "@tag and not @manual"` | Ad-hoc tag filter |
-| `npx cucumber-js tests/e2e/features/auth/login.feature` | Single feature file |
+| `npm run test:e2e:single -- tests/e2e/features/auth/login.feature[:<line>]` | Single feature file or scenario |
 | `HEADLESS=false npm test` | Visible browser |

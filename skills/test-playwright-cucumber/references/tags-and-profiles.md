@@ -10,6 +10,7 @@
 - [Regression Scope](#regression-scope)
 - [cucumber.js — Multi-Profile Configuration](#cucumberjs--multi-profile-configuration)
 - [Running Profiles](#running-profiles)
+- [Single-feature runs](#single-feature-runs)
 - [Parallel Execution](#parallel-execution)
 - [Quick Reference](#quick-reference)
 
@@ -228,6 +229,14 @@ module.exports = {
       'junit:tests/e2e/reports/junit-report.xml',
     ],
   },
+
+  // Single — one feature from the CLI, for ATDD and debugging (no fixed paths)
+  single: {
+    ...common,
+    paths:  [],
+    tags:   'not @wip and not @manual',
+    format: ['progress'],
+  },
 };
 ```
 
@@ -255,6 +264,10 @@ pnpm test:e2e
 # Ad-hoc tag filter from CLI
 npx cucumber-js --tags "@button and not @wip and not @manual"
 
+# One feature, or one scenario by line — see Single-feature runs
+pnpm test:e2e:single tests/e2e/features/auth/login.feature
+pnpm test:e2e:single tests/e2e/features/auth/login.feature:12
+
 # Run against a different environment
 BASE_URL=https://staging.example.com pnpm test:bdd:smoke
 
@@ -263,6 +276,47 @@ pnpm test:e2e:headed
 
 # Run in debug mode (headed + slowMo)
 pnpm test:e2e:debug
+```
+
+---
+
+## Single-feature runs
+
+Use `test:e2e:single` during ATDD, implementation, and debugging to run one `.feature` file, or
+one scenario, without adding selection tags such as `@HU-123` to the feature. The `single`
+profile above has no fixed `paths`, so the feature comes from the command line. Add the script
+beside the run-level scripts, keeping the environment and loader setup they use:
+
+```json
+{
+  "scripts": {
+    "test:e2e:single": "cross-env TS_NODE_PROJECT=tsconfig.cucumber.json cucumber-js --config cucumber.cjs --profile single"
+  }
+}
+```
+
+Run the `single` profile alone, never through `test:e2e` or beside another profile: Cucumber.js
+appends command-line paths to a profile's `paths` and joins merged tag expressions with `and`,
+so a profile with a feature glob would also run the whole suite. Always pass a path; without
+one, Cucumber.js falls back to its default `features/` directory. The profile keeps
+`not @wip and not @manual`, so a scenario you are driving to green must not carry `@wip`.
+
+```bash
+# One feature — the path is resolved from the package root
+pnpm test:e2e:single tests/e2e/features/auth/login.feature
+
+# One scenario — append the line of its Scenario: (or of an Examples row)
+pnpm test:e2e:single tests/e2e/features/auth/login.feature:12
+
+# Check the feature's bindings without running its steps
+pnpm test:e2e:single tests/e2e/features/auth/login.feature --dry-run
+
+# npm needs -- before the arguments; from a monorepo root, filter the owning package
+npm run test:e2e:single -- tests/e2e/features/auth/login.feature
+pnpm --filter <package-name> run test:e2e:single tests/e2e/features/auth/login.feature
+
+# Target an app served elsewhere (PowerShell: $env:BASE_URL="http://localhost:4173" first)
+BASE_URL=http://localhost:4173 pnpm test:e2e:single tests/e2e/features/auth/login.feature
 ```
 
 ---
@@ -305,6 +359,7 @@ npx cucumber-js --parallel 4
 | Sanity regression | `pnpm test:e2e:sanity` — `((@smoke or @sanity) and not @wip) and not @manual` |
 | Full regression | `pnpm test:e2e:regression` — `not @wip and not @manual` |
 | Run a profile | `npx cucumber-js --profile <name>` |
+| One feature / scenario | `pnpm test:e2e:single tests/e2e/features/auth/login.feature[:<line>]` — `single` profile, no fixed `paths` |
 | Filter by tag (CLI) | `npx cucumber-js --tags "@button and not @wip and not @manual"` |
 | Exclude a tag | `tags: 'not @wip and not @manual'` |
 | Combine tags (AND) | `tags: '@sanity and @auth and not @manual'` |

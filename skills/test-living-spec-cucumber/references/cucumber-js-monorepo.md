@@ -145,6 +145,69 @@ npm run test:e2e -- --name "^Cancel a pending order$"
 Report the actual execution result. If the test app is unavailable, report the discovery and binding
 results and the execution blocker. [Cucumber.js configuration](https://github.com/cucumber/cucumber-js/blob/main/docs/configuration.md) · [Dry-run behavior](https://github.com/cucumber/cucumber-js/blob/main/docs/dry_run.md)
 
+## Single-feature runs (selective execution)
+
+During ATDD, implementation, and debugging, run one `.feature` file without adding selection
+tags such as `@HU-123` to it. Add a standalone `single` profile to `apps/storefront/cucumber.json`,
+beside `living-spec` and the run-level profiles:
+
+```json
+{
+  "single": {
+    "paths": [],
+    "import": ["tests/e2e/support/**/*.mjs", "tests/e2e/steps/**/*.mjs"],
+    "tags": "not @manual",
+    "format": ["progress"]
+  }
+}
+```
+
+It loads the same support files as `living-spec` and leaves `paths` empty, so the feature comes
+only from the command line. Keep the suite's existing filters in `tags`, for example
+`"not @wip and not @manual"`. The `progress` formatter is optional. Never combine this profile
+with `living-spec`: Cucumber.js appends command-line paths to profile `paths` and joins merged
+tag expressions with `and`, so the run would include that profile's whole capability glob. In a
+JavaScript config such as `cucumber.cjs`, share the loader settings instead of repeating them:
+
+```javascript
+const common = { import: ['tests/e2e/support/**/*.mjs', 'tests/e2e/steps/**/*.mjs'] }
+
+module.exports = {
+  'living-spec': { ...common, paths: ['../../specs/features/shopping/manage-orders/**/*.feature'], tags: 'not @manual' },
+  single: { ...common, paths: [], tags: 'not @manual' },
+  // smoke, sanity and regression profiles as in cucumber.json
+}
+```
+
+Add the script to `apps/storefront/package.json` without routing it through `test:e2e`, which
+selects `living-spec`. Keep any environment or loader setup the base script uses, such as
+`cross-env TS_NODE_PROJECT=tsconfig.cucumber.json` for a TypeScript suite.
+
+```json
+{
+  "scripts": {
+    "test:e2e:single": "cucumber-js --profile single"
+  }
+}
+```
+
+Pass the feature path, resolved from `apps/storefront/`. Append the line of a `Scenario:`, or of
+an `Examples` row, to run only that scenario; line 5 is `Cancel a pending order` above.
+
+```sh
+npm run test:e2e:single -- ../../specs/features/shopping/manage-orders/cancel-order.feature
+npm run test:e2e:single -- ../../specs/features/shopping/manage-orders/cancel-order.feature:5
+npm run test:e2e:single -- ../../specs/features/shopping/manage-orders/cancel-order.feature --dry-run
+```
+
+Scripts run from the package directory, so the path stays relative to `apps/storefront/` when
+called from the repository root, such as `npm --workspace apps/storefront run test:e2e:single -- <path>`
+or `pnpm --filter <package-name> run test:e2e:single <path>`. Always pass a path: without one,
+Cucumber.js falls back to the app's `features/` directory, which holds no living spec. If the
+suite reads the app URL from an environment variable such as `BASE_URL`, set it for the run to
+target an app served elsewhere. The dry run checks the feature's bindings as in
+[Verification](#verification), and the manual receipt scenario stays excluded.
+
 ## Multi-app integration when required
 
 A shopper placing an order in storefront and an operator approving that order in admin is a
@@ -221,4 +284,5 @@ npm --workspace tests/e2e run test:e2e:smoke -- --dry-run
 npm --workspace tests/e2e run test:e2e:smoke
 ```
 
-Apply the same cumulative run-level filters and dry-run checks used for app-local suites.
+Apply the same cumulative run-level filters, dry-run checks, and `single` profile and script used
+for app-local suites; feature paths passed to `test:e2e:single` resolve from `tests/e2e/`.

@@ -50,13 +50,17 @@ license: MIT
    binding. Reuse matching bindings and Page Objects, and implement missing ones in the app's
    `tests/e2e/` or the root integration package, according to flow ownership. Keep scenario state
    in the Cucumber World, browser interactions and locators in Page Objects, and outcome
-   assertions in `Then` steps.
+   assertions in `Then` steps. Work acceptance-test first: while implementing or debugging the
+   bindings, run only the affected feature with `npm run test:e2e:single` (step 7).
 6. **Scope discovery to the owning suite.** Resolve feature paths from the runner's working
    directory. For Cucumber.js, adjust the active profile's `paths` to reach the relevant
    repository-root `specs/features/` paths and `require` (CommonJS) or `import` (ESM) to load
    only that suite's support files. Preserve the suite's existing module loading and filters.
-   Combine every automated profile's tag expression with `not @manual`, including base,
-   default, run-level, and CI profiles that exist, for both app suites and the multi-app package.
+   Add a standalone `single` profile that loads the same support files with empty `paths`, so
+   the one feature to run comes from the command line. Combine every automated profile's tag
+   expression, with its existing filters such as `not @wip`, with `not @manual`, including
+   base, default, run-level, single, and CI profiles that exist, for both app suites and the
+   multi-app package.
    This keeps manual documentation and unimplemented manual steps out of automated execution.
    For app-local and multi-app Cucumber.js configuration, see the
    [monorepo example](references/cucumber-js-monorepo.md).
@@ -69,6 +73,15 @@ license: MIT
    and `(@smoke or @sanity or @regression) and not @manual` respectively. Keep `not @manual`
    on the base command too. See the
    [verification example](references/cucumber-js-monorepo.md#verification).
+
+   Ensure the owning package also exposes `npm run test:e2e:single` for selective runs of one
+   `.feature` file during ATDD, implementation, and debugging, without adding selection tags
+   such as `@HU-123` to the feature. The script runs the `single` profile on its own: Cucumber.js
+   appends command-line paths to a profile's `paths`, so chaining it through the base profile
+   would also run that profile's whole glob. Pass the feature path resolved from the runner's
+   working directory, and append the line of a `Scenario:` to run only that scenario. Read the
+   [single-feature example](references/cucumber-js-monorepo.md#single-feature-runs-selective-execution)
+   when adding the profile and script.
 
    Ensure the owning package also exposes `npm run typecheck:e2e` and `npm run lint:e2e`,
    wired to the project's existing type checker, linter, and E2E configuration. Scope these

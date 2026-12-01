@@ -145,6 +145,12 @@ module.exports = {
     tags: 'not @wip and not @manual',
     format: ['progress', 'html:tests/e2e/reports/cucumber-report.html', 'json:tests/e2e/reports/cucumber-report.json', 'junit:tests/e2e/reports/junit-report.xml'],
   },
+  // One feature from the CLI, run alone: npm run test:e2e:single -- <feature>[:<line>]
+  single: {
+    ...common,
+    paths: [],
+    format: ['progress'],
+  },
 };
 `
     : `
@@ -156,6 +162,15 @@ module.exports = {
     paths: ['tests/e2e/features/**/*.feature'],
     tags: 'not @wip and not @manual',
     format: ['progress', 'html:tests/e2e/reports/cucumber-report.html'],
+  },
+  // One feature from the CLI, run alone: npm run test:e2e:single -- <feature>[:<line>]
+  single: {
+    require: ${requirePaths},
+    requireModule: ['ts-node/register'],
+    publishQuiet: true,
+    paths: [],
+    tags: 'not @wip and not @manual',
+    format: ['progress'],
   },
 };
 `;
@@ -403,6 +418,7 @@ console.error('  2. npx playwright install chromium');
 console.error('  3. Write your first .feature file in tests/e2e/features/');
 console.error('  4. npx cucumber-js --dry-run   — verify step definitions load');
 console.error('  5. npx cucumber-js             — run all tests');
+console.error('  6. npm run test:e2e:single -- tests/e2e/features/<feature>.feature[:<line>]   — run one feature or scenario');
 
 console.error('  "typecheck:e2e": "tsc --noEmit --project tsconfig.e2e.json"')
 console.error('  "lint:e2e": "eslint tests/e2e"')
@@ -416,7 +432,8 @@ const suggestedScripts = {
   "test:e2e:smoke": "cucumber-js --profile smoke",
   "test:e2e:sanity": "cucumber-js --profile sanity",
   "test:e2e:regression": "cucumber-js --profile regression",
-  "test:e2e:ci": "cucumber-js --profile ci"
+  "test:e2e:ci": "cucumber-js --profile ci",
+  "test:e2e:single": "cucumber-js --profile single"
 }
 if (level < 4) {
   suggestedScripts['test:e2e:smoke'] = 'cucumber-js --tags "@smoke and not @manual"'

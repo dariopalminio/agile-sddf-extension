@@ -403,6 +403,7 @@ console.error('  "test:e2e:open":       "cypress open"')
 console.error('  "test:e2e:smoke":      "cypress run --env tags=\'@smoke and not @manual\'"')
 console.error('  "test:e2e:sanity":     "cypress run --env tags=\'(@smoke or @sanity) and not @manual\'"')
 console.error('  "test:e2e:regression": "cypress run --env tags=\'(@smoke or @sanity or @regression) and not @manual\'"')
+console.error('  "test:e2e:single":     "cypress run --spec"   — then: npm run test:e2e:single -- <feature>')
 
 if (level >= 4) {
   console.error('  "test:e2e:report":     "node cucumber-html-report.js"')
@@ -427,5 +428,6 @@ console.log(JSON.stringify({ level, scope: 'app', e2eDirectory: 'tests/e2e', scr
   "test:e2e": "cypress run",
   "test:e2e:smoke": "cypress run --env tags=\"@smoke and not @manual\"",
   "test:e2e:sanity": "cypress run --env tags=\"(@smoke or @sanity) and not @manual\"",
-  "test:e2e:regression": "cypress run --env tags=\"(@smoke or @sanity or @regression) and not @manual\""
+  "test:e2e:regression": "cypress run --env tags=\"(@smoke or @sanity or @regression) and not @manual\"",
+  "test:e2e:single": "cypress run --spec"
 } }))
