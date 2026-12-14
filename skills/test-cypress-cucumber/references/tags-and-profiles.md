@@ -56,8 +56,14 @@ Feature: Checkout Flow
 | Domain | `@auth`, `@checkout`, `@catalog`, `@profile`, `@orders` | What area the test covers |
 | Run level | `@smoke`, `@sanity`, `@regression` | When the test should run (see strategy below) |
 | Automation | `@manual` | Descriptive checks performed by a tester; excluded from automation |
-| Status | `@wip`, `@flaky`, `@skip` | Development/stability state |
-| Scenario type | `@happy`, `@negative`, `@edge` | Nature of the test case |
+| Status | `@wip`, `@skip` | Development/stability state |
+| Scenario type | `@happy-path`, `@edge-case`, `@fail-fast`, `@error-handling` | Nature of the test case |
+| Outcome | `@negative`, `@positive` | Indicates whether the scenario is expected to fail or succeed |
+| Quality | `@a11y`, `@security`, `@performance`, `@flaky`, `@contract` | Indicates quality-related aspects of the scenario |
+
+Use granular tags (@happy-path, @edge-case, @error-handling, @fail-fast) to distinguish the focus of negative scenarios.
+Combine these with execution-level tags (@smoke, @sanity, @regression) and quality-related tags (@a11y, @flaky, etc.).
+Add @negative / @positive for quick classification and CI filtering.
 
 > Every scenario should have at least one domain tag and one run-level tag.
 
@@ -89,25 +95,30 @@ test:e2e:regression -> (@smoke or @sanity or @regression) and not @manual
 
 Use the following labels to tag scenarios as appropriate:
 
-- `@happy` – Happy Path (main): Primary flow, no errors or deviations.
+- `@happy-path` – Happy Path (main): Primary flow, no errors or deviations. The "happy path".
+- `@edge-case` – Edge cases: Extreme or unusual conditions (empty lists, max values, future dates).
+- `@fail-fast` – Fail fast: Scenarios designed to quickly detect failures.
+- `@error-handling` – Error handling: Scenarios that test the system's response to errors.
 - `@critical` – Happy Path (critical): Most important business functionalities (payment, login, registration).
-- `@variation` – Variations: Small variations of the happy path.
-- `@negative` – Negative: Invalid inputs, incorrect flows, error conditions.
+- `@variation` – Variations: Small variations of the happy path (e.g., different payment method, field order).
+- `@negative` – Negative: Invalid inputs, incorrect flows, error conditions. A group of tests that verify that the system responds correctly to invalid inputs, prohibited actions, or expected errors. Although it partially overlaps with @validation and @error, @negative is a broader and more industry-standard term.
 - `@error` – Error handling: Any scenario that triggers a controlled error (validation, timeout, 4xx/5xx).
 - `@validation` – Error handling: Form validation errors (empty fields, incorrect format).
 - `@api-error` – Error handling: Simulated API errors (500, 404, timeout).
 - `@recovery` – Error handling: Ability to recover after an error (e.g., retry payment).
-- `@edge` – Edge cases: Extreme or unusual conditions (empty lists, max values, future dates).
 - `@boundary` – Edge cases (limits): Boundary values (minimum, maximum, field length).
 - `@empty-state` – Edge cases (data): Specific lack of data (empty cart, no results).
-- `@cross-browser` – Cross-browser: Tests that must run on multiple browsers.
-- `@ui` – User Interface: Any interface aspect (responsive, design, visual elements, layout).
+- `@cross-browser` – Cross‑browser: Tests that must run on multiple browsers (Chrome, Firefox, Safari).
+- `@ui` – User Interface: Any interface aspect (responsive, design, visual elements, layout). Includes mobile-specific tests (responsive design, gestures).
 - `@a11y` – Accessibility: Accessibility tests (contrast, ARIA labels, keyboard navigation).
-- `@integration` – Integration: Integration points with external APIs.
+- `@integration` – Integration: Integration points with external APIs, databases, queues.
 - `@performance` – Performance: Load times, slow pagination, heavy requests.
 - `@slow` – Slow: Tests that take >10s. Excluded from fast regression runs.
 - `@setup` – Setup / Teardown: Data preparation or cleanup (should not run as a real test).
-- `@security` – Security: Security-related tests (authentication, authorization, injections).
+- `@security` – Security: Security-related tests (authentication, authorization, injections, etc.).
+- `@contract` – Contract: Tests that verify API contracts, schemas, and expected responses.
+- `@wip` – Work in progress: Scenarios that are still under development and should be excluded from CI.
+- `@skip` – Skip: Scenarios that should be temporarily skipped and not executed.
 
 ---
 
