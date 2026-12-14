@@ -66,7 +66,7 @@ Las claves `E2E-CHK-NN` son únicas e inmutables en esta checklist; no se renume
 - [ ] **E2E-CHK-44** Los datos proceden de `cy.fixture()`, fábricas o entidades nombradas; no de identificadores de base de datos codificados. Los valores asíncronos se consumen dentro de la cadena de comandos.
 - [ ] **E2E-CHK-45** La cobertura incluye rutas exitosas y fallidas, errores de validación y fallos de API. Las solicitudes que se esperan se interceptan con `.as()` antes de la acción y se sincronizan con `cy.wait('@alias')`; no se usan esperas numéricas.
 - [ ] **E2E-CHK-46** El nivel refleja el alcance: `@smoke` para el flujo crítico exitoso, `@sanity` para variantes y validaciones, `@regression` para límites, accesibilidad e integraciones.
-- [ ] **E2E-CHK-47** Los selectores de Page Objects usan atributos dedicados `data-*`, preferentemente `data-cy` o `data-testid`, con nombres del dominio; no dependen de clases, identificadores de presentación, etiquetas HTML ni XPath. `cy.within()` acota las búsquedas cuando corresponde.
+- [ ] **E2E-CHK-47** Los Page Objects usan `data-*` estables con nombres del dominio, preferentemente `data-testid`; evitan clases, IDs de presentación, etiquetas HTML y XPath. Acotar búsquedas con `cy.within()` cuando corresponda.
 - [ ] **E2E-CHK-48** `.eq()`, `.first()` y `.last()` solo se usan si la posición tiene significado funcional, explicado en un comentario.
 
 ## Verificación y reporte

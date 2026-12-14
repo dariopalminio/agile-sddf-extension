@@ -66,7 +66,7 @@ Las claves `E2E-CHK-NN` son únicas e inmutables en esta checklist; no se renume
 - [ ] **E2E-CHK-44** Los datos proceden de fábricas o entidades nombradas; no de identificadores de base de datos codificados.
 - [ ] **E2E-CHK-45** La cobertura incluye rutas exitosas y fallidas, errores de validación y fallos de API.
 - [ ] **E2E-CHK-46** El nivel refleja el alcance: `@smoke` para el flujo crítico exitoso, `@sanity` para variantes y validaciones, `@regression` para límites, accesibilidad e integraciones.
-- [ ] **E2E-CHK-47** Los localizadores priorizan `getByRole` > `getByLabel`/`getByPlaceholder` > `getByTestId` > `getByText` > CSS/XPath; estos últimos son el recurso final.
+- [ ] **E2E-CHK-47** Los localizadores priorizan `getByRole` > `getByLabel`/`getByPlaceholder` > `getByTestId` > `getByText` > CSS/XPath; estos últimos son el recurso final. Cuando los localizadores prioritarios no permitan identificar el elemento de forma estable, usar `getByTestId` con atributos `data-testid` estables, descriptivos e independientes del diseño visual.
 - [ ] **E2E-CHK-48** `nth()`, `first()` y `last()` solo se usan si la posición tiene significado funcional, explicado en un comentario.
 
 ## Verificación y reporte
